@@ -2,6 +2,16 @@
 
 All notable changes to the Audio Cursor browser extension are documented here.
 
+## [2.2.4]
+
+### Fixed
+- **Nothing could be pasted while a Google Sheets cell was selected** (an image copied elsewhere was
+  gone at once). To read a Docs selection the extension runs the page's copy, and it did so on every
+  `selectionchange`; Sheets moves its selection as it copies, so the cell was copied about 15 times a
+  second, each time over the clipboard. The copy now runs once per gesture that selects text (a drag,
+  a double or triple click, Shift or Ctrl+A keys), and never in Sheets, where a click on a cell is
+  already a selection; a copy of your own is still read there.
+
 ## [2.2.3]
 
 ### Fixed

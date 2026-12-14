@@ -237,6 +237,7 @@
 
     window.addEventListener('mousedown', (e) => {
         updateModifiersFromEvent(e);
+        docsPressAt = { x: e.clientX, y: e.clientY };
         if (checkAutoPlayModifier(e)) {
             selectionInitiatedWithModifiers = true;
         } else {
@@ -259,6 +260,10 @@
         if (withMods) {
             selectionInitiatedWithModifiers = true;
         }
+        const press = docsPressAt;
+        docsPressAt = null;
+        docsCopyAllowed = e.detail >= 2 ||
+            (!!press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 3);
         clearTimeout(selectionDebounce);
         // On Docs and PDFs or with modifiers, settle faster on mouseup
         selectionDebounce = setTimeout(
@@ -270,6 +275,7 @@
     window.addEventListener('keyup', (e) => {
         updateModifiersFromEvent(e);
         if (isGoogleDocs()) {
+            docsCopyAllowed = e.shiftKey || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a');
             clearTimeout(selectionDebounce);
             selectionDebounce = setTimeout(onSelectionSettled, 80);
         }
@@ -1414,6 +1420,15 @@
     let latestDocsBridgeText = '';
     let docsBridgeTimestamp = 0;
 
+    // The bridge lifts a Docs selection by running the page's copy, which
+    // overwrites the user's clipboard. So it runs once per gesture that
+    // selects text (a drag, a double / triple click, Shift or Ctrl+A keys),
+    // never from selectionchange: Sheets moves its selection as it copies, and
+    // a copy per selectionchange rewrote the clipboard about 15 times a second
+    // while a cell was selected, so nothing else could be pasted.
+    let docsPressAt = null;
+    let docsCopyAllowed = false;
+
     window.addEventListener('__AUDIO_CURSOR_DOCS_SELECTION__', (e) => {
         if (e.detail && typeof e.detail.text === 'string') {
             latestDocsBridgeText = e.detail.text.trim();
@@ -1430,6 +1445,13 @@
                window.location.hostname.endsWith('.docs.google.com');
     }
 
+    // In Sheets a click on a cell is already a selection, and copying it
+    // replaces what the user is about to paste; their own copies still reach
+    // the bridge through its copy listener.
+    function isGoogleSheets() {
+        return isGoogleDocs() && window.location.pathname.startsWith('/spreadsheets/');
+    }
+
     function isPdfDocument() {
         return window.location.pathname.toLowerCase().endsWith('.pdf') ||
                document.contentType === 'application/pdf' ||
@@ -1444,7 +1466,10 @@
         }
 
         // Trigger synchronous extraction request to main-world bridge
-        window.dispatchEvent(new CustomEvent('__AUDIO_CURSOR_REQUEST_DOCS_SELECTION__'));
+        if (docsCopyAllowed && !isGoogleSheets()) {
+            docsCopyAllowed = false;
+            window.dispatchEvent(new CustomEvent('__AUDIO_CURSOR_REQUEST_DOCS_SELECTION__'));
+        }
 
         if (latestDocsBridgeText) {
             return latestDocsBridgeText;
