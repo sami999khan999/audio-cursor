@@ -6,7 +6,7 @@
 
 **Select any text, code or terminal output, and listen to it.**
 
-Natural AI speech for your selections, with live word sync, adjustable speed and instant seeking, in the browser and in the code editor. Two extensions, plain JavaScript, no dependencies.
+Natural AI speech for your selections, with live word sync, adjustable speed and instant seeking, in the browser, in the code editor and, with the desktop program, in any other app. Two extensions in plain JavaScript and one small Rust program.
 
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-1a1b26?style=for-the-badge&logo=googlechrome&logoColor=6b8fe0&labelColor=292e42) ![VS Code](https://img.shields.io/badge/VS_Code-1.80%2B-1a1b26?style=for-the-badge&logo=visualstudiocode&logoColor=7dcfff&labelColor=292e42) ![Voices](https://img.shields.io/badge/voices-340%2B-1a1b26?style=for-the-badge&logo=googlepodcasts&logoColor=bb9af7&labelColor=292e42) ![Dependencies](https://img.shields.io/badge/dependencies-0-1a1b26?style=for-the-badge&logo=javascript&logoColor=e0af68&labelColor=292e42)
 
@@ -35,12 +35,15 @@ Natural AI speech for your selections, with live word sync, adjustable speed and
 <p align="center"><img src="docs/readme/divider.svg" width="100%" height="48" alt=""></p>
 
 <h3 align="center">Getting started</h3>
-<p align="center">Both builds are committed: load them without building anything.</p>
+<p align="center">The extensions are committed ready to load; the desktop program comes from npm.</p>
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top"><b><a href="audio_cursor-browser-extention/">Browser extension</a></b><br><sub>Chrome, Edge, Brave: open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, <b>Load unpacked</b> and pick <code>audio_cursor-browser-extention/release/</code>.</sub></td>
     <td width="50%" align="center" valign="top"><b><a href="audio_cursor-vscode-extention/">VS Code extension</a></b><br><sub>VS Code, Cursor, VSCodium: install <code>release/audio-cursor-0.8.8.vsix</code> from the extension's folder.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center" valign="top"><b><a href="audio_cursor-cli/">Desktop program</a></b><br><sub>Linux, and Windows as a beta: run <code>npm install -g audio-cursor</code>, then <code>audio-cursor keys</code> to set up the hotkey.</sub></td>
   </tr>
 </table>
 
@@ -53,20 +56,22 @@ code --install-extension release/audio-cursor-0.8.8.vsix --force
 <p align="center"><img src="docs/readme/divider.svg" width="100%" height="48" alt=""></p>
 
 <h3 align="center">Development</h3>
-<p align="center">Each extension has its own README with everything else.</p>
+<p align="center">Each part has its own README with everything else.</p>
 
 ```sh
 cd audio_cursor-browser-extention && node build.js    # rebuild release/
 cd audio_cursor-vscode-extention && npm run package   # rebuild release/audio-cursor-<version>.vsix
+cd audio_cursor-cli && cargo build --release         # target/release/audio-cursor
 ```
 
 ```
 audio_cursor-browser-extention/   Chrome extension: background, content, offscreen, popup, shared
 audio_cursor-vscode-extention/    VS Code extension: controller, chunker, decorations, status bar, neural engine, view
+audio_cursor-cli/                 desktop program in Rust: background process, selection, playback, terminal UI
 ```
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" height="48" alt=""></p>
 
 <h3 align="center">Audio Cursor</h3>
-<p align="center"><a href="#audio-cursor">Back to top</a> &nbsp;·&nbsp; <a href="audio_cursor-browser-extention/README.md">Browser guide</a> &nbsp;·&nbsp; <a href="audio_cursor-vscode-extention/README.md">VS Code guide</a></p>
+<p align="center"><a href="#audio-cursor">Back to top</a> &nbsp;·&nbsp; <a href="audio_cursor-browser-extention/README.md">Browser guide</a> &nbsp;·&nbsp; <a href="audio_cursor-vscode-extention/README.md">VS Code guide</a> &nbsp;·&nbsp; <a href="audio_cursor-cli/README.md">Desktop guide</a></p>
 <p align="center"><sub>Made by <a href="https://github.com/sami999khan999">sami999khan999</a> &nbsp;·&nbsp; <a href="audio_cursor-vscode-extention/LICENSE">MIT licence</a></sub></p>

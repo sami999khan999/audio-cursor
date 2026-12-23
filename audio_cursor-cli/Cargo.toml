@@ -1,0 +1,48 @@
+[package]
+name = "audio-cursor"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+description = "Select text in any app, press a key and hear it read in a natural voice"
+license = "MIT"
+repository = "https://github.com/sami999khan999/audio-cursor"
+readme = "README.md"
+exclude = ["npm", "docs", "tests/parity/generate.js"]
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+dirs = "7"
+fancy-regex = "0.22"
+httpdate = "1.0.4"
+interprocess = "2"
+nanomp3 = "0.2"
+ratatui = "0.30"
+rodio = { version = "0.23", default-features = false, features = ["playback"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+tungstenite = "0.30"
+unicode-width = "0.2.3"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+arboard = { version = "3", default-features = false }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
+wayland-client = "0.31"
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+x11rb = { version = "0.13", features = ["xfixes"] }
+rustix = { version = "1", features = ["pipe", "event"] }
+
+[target.'cfg(windows)'.dependencies]
+tungstenite = { version = "0.30", features = ["native-tls"] }
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_DataExchange", "Win32_System_Memory",
+  "Win32_System_Ole", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell",
+  "Win32_System_Diagnostics_Debug", "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

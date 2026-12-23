@@ -1,0 +1,85 @@
+# Builds and tests audio_cursor-cli. A tag `desktop-v<version>` also publishes it
+# to npm (secret NPM_TOKEN) and as a GitHub release.
+name: Desktop
+
+on:
+  push:
+    branches: ['**']
+    tags: ['desktop-v*']
+    paths: ['audio_cursor-cli/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: audio_cursor-cli
+    shell: bash
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Ubuntu there is, so the program runs on older systems too.
+          - { system: linux-x64, runner: ubuntu-22.04, exe: audio-cursor }
+          - { system: linux-arm64, runner: ubuntu-22.04-arm, exe: audio-cursor }
+          - { system: win32-x64, runner: windows-latest, exe: audio-cursor.exe }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - run: ./target/release/${{ matrix.exe }} --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.system }}
+          path: audio_cursor-cli/target/release/${{ matrix.exe }}
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: audio_cursor-cli/built
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Check the tag against Cargo.toml
+        run: grep -qx "version = \"${GITHUB_REF_NAME#desktop-v}\"" Cargo.toml
+      - run: >
+          node npm/build.js
+          linux-x64=built/linux-x64/audio-cursor
+          linux-arm64=built/linux-arm64/audio-cursor
+          win32-x64=built/win32-x64/audio-cursor.exe
+      # The main package goes last: it needs the others to be there.
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          for system in linux-x64 linux-arm64 win32-x64; do
+            npm publish --access public "./npm/dist/audio-cursor-$system"
+          done
+          npm publish --access public ./npm/dist/audio-cursor
+      - name: Make the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir files
+          for system in linux-x64 linux-arm64; do
+            tar -czf "files/audio-cursor-$system.tar.gz" -C "npm/dist/audio-cursor-$system" audio-cursor LICENSE
+          done
+          (cd npm/dist/audio-cursor-win32-x64 && zip -q ../../../files/audio-cursor-win32-x64.zip audio-cursor.exe LICENSE)
+          gh release create "$GITHUB_REF_NAME" files/* --title "Audio Cursor desktop ${GITHUB_REF_NAME#desktop-v}" --generate-notes
