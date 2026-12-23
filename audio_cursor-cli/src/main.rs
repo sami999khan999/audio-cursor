@@ -205,6 +205,11 @@ fn run(cli: Cli) -> Result<()> {
                 if let Some((done, total)) = status.export {
                     println!("saving an MP3: {done} of {total} parts");
                 }
+                for (what, said) in [("hotkeys", &status.hotkeys), ("last message", &status.notice)] {
+                    if !said.is_empty() {
+                        println!("{what}: {said}");
+                    }
+                }
             }
         },
         Some(Cmd::Daemon) => daemon::run()?,

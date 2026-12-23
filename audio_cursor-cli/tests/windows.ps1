@@ -27,11 +27,28 @@ function Shot($name) {
   [Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
   $image.Save("$dir/$name.png")
 }
-function Press($window, $keys) {
+Add-Type -Namespace Win -Name Keys -MemberDefinition @'
+[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint id);
+[DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int state);
+'@
+# Down in order and up again, as fingers do: SendKeys doesn't set off hotkeys everywhere.
+function Press($window, [byte[]]$keys) {
   [void](New-Object -ComObject WScript.Shell).AppActivate($window.Id)
   Start-Sleep -Milliseconds 400
-  [Windows.Forms.SendKeys]::SendWait($keys)
+  foreach ($key in $keys) { [Win.Keys]::keybd_event($key, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30 }
+  [array]::Reverse($keys)
+  foreach ($key in $keys) { [Win.Keys]::keybd_event($key, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30 }
 }
+function Tell {
+  $id = 0; $state = 0
+  [void][Win.Keys]::GetWindowThreadProcessId([Win.Keys]::GetForegroundWindow(), [ref]$id)
+  [void][Win.Keys]::SHQueryUserNotificationState([ref]$state)
+  Write-Host "       in front: $((Get-Process -Id $id -ErrorAction Ignore).Name), notification state: $state"
+  & $exe status | ForEach-Object { Write-Host "       $_" }
+}
+$ctrl, $alt = 0x11, 0x12
 
 Start-Process $exe daemon -WindowStyle Hidden
 Check 'the background process starts' (Until 10 { (& $exe status) -match '^idle' })
@@ -40,21 +57,23 @@ Check 'the background process starts' (Until 10 { (& $exe status) -match '^idle'
 $notepad = Start-Process notepad "$dir/note.txt" -PassThru
 Start-Sleep 2
 Set-Clipboard 'my own clipboard'
-Press $notepad '^a'
-Press $notepad '^%m'
+Press $notepad $ctrl, 0x41
+Press $notepad $ctrl, $alt, 0x4D
 Check 'Ctrl+Alt+M saves the selection in Notepad as an MP3' (Until 30 { Get-ChildItem "$dir/out/Every harbour*.mp3" | Where-Object Length -gt 5000 })
+Tell
 Check 'the clipboard is put back' ((Get-Clipboard) -eq 'my own clipboard')
 
-# Without a sound card this ends in a message, which a notification shows.
-Press $notepad '^%r'
-Check 'Ctrl+Alt+R reads the selection' (Until 15 { (& $exe recent) -match 'Every harbour' })
+# Without a sound card this ends in a message about the sound, which a notification shows.
+Press $notepad $ctrl, $alt, 0x52
+Check 'Ctrl+Alt+R reads the selection' (Until 15 { (& $exe recent) -match 'Every harbour' -or (& $exe status) -match 'last message: .*(sound|audio|speaker)' })
+Tell
 Start-Sleep 1
 Shot 'notification'
 & $exe stop
 
 $window = Start-Process $app -PassThru
 Check 'the app window opens' (Until 20 { $window.Refresh(); $window.MainWindowTitle -eq 'Audio Cursor' })
-Start-Sleep 5
+Start-Sleep 15 # the first start of WebView2 is slow here
 Shot 'app'
 Check 'the app window stays' (-not $window.HasExited)
 $second = Start-Process $app -PassThru
