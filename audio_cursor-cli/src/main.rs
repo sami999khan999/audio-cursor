@@ -1,9 +1,13 @@
+#[cfg(target_os = "linux")]
+mod autostart;
 mod chunk;
 mod config;
 mod daemon;
 mod edge;
 mod engine;
 mod export;
+#[cfg(target_os = "linux")]
+mod hyprland;
 mod ipc;
 mod select;
 mod token;
@@ -60,7 +64,7 @@ enum Cmd {
     Set { name: String, value: String },
     /// Show the settings and where they are kept
     Config,
-    /// Show the hotkeys, and how to set them up on this desktop
+    /// Show the hotkeys, and whether they are set
     Keys,
     /// Show what is going on
     Status,
@@ -217,19 +221,17 @@ fn keys(config: &Config) -> Result<String> {
         out += "\nThey work while the background process runs. Change them with `audio-cursor set hotkeys.read Ctrl+Alt+R`.\n";
         return Ok(out);
     }
+    #[cfg(target_os = "linux")]
+    if hyprland::running() {
+        let problem = Client::connect_or_start()?.ask(Request::Status { text_id: 0 })?.status.unwrap_or_default().hotkeys;
+        out += &if problem.is_empty() { "\nThey are set and ready to use.\n".to_string() } else { format!("\n{problem}\n") };
+        out += "Change them in the terminal UI, or with `audio-cursor set hotkeys.read Super+R`.\n";
+        return Ok(out);
+    }
     // In full: a desktop often starts programs without your shell's PATH.
     let exe = std::env::current_exe()?;
     let exe = exe.display();
-    out += "\nYour desktop has to run them. Hyprland, hyprland.lua:\n\n";
-    for (keys, command, _) in rows {
-        out += &format!("hl.bind(\"{}\", hl.dsp.exec_cmd(\"{exe} {command}\"))\n", keys.to_uppercase().replace('+', " + "));
-    }
-    out += "\nHyprland, hyprland.conf:\n\n";
-    for (keys, command, _) in rows {
-        let (modifiers, key) = keys.rsplit_once('+').unwrap_or(("", keys));
-        out += &format!("bind = {}, {key}, exec, {exe} {command}\n", modifiers.to_uppercase().replace('+', " "));
-    }
-    out += "\nSway:\n\n";
+    out += "\nYour desktop has to run them. Sway:\n\n";
     for (keys, command, _) in rows {
         let (modifiers, key) = keys.rsplit_once('+').unwrap_or(("", keys));
         let modifiers = modifiers.replace("Super", "Mod4").replace("Alt", "Mod1");

@@ -52,11 +52,14 @@ enum Change {
 }
 
 struct Setting {
+    group: &'static str,
     key: &'static str,
     label: &'static str,
     help: &'static str,
     show: fn(&Config) -> String,
     change: Change,
+    /// How far along it is, for one drawn as a slider.
+    share: Option<fn(&Config) -> f32>,
 }
 
 fn on_off(on: bool) -> String {
@@ -65,104 +68,136 @@ fn on_off(on: bool) -> String {
 
 const SETTINGS: &[Setting] = &[
     Setting {
-        key: "mode",
-        label: "Reading",
-        help: "On a hotkey, or by itself as soon as you select something",
-        show: |c| if c.mode == Mode::Auto { "automatic" } else { "on hotkey" }.into(),
-        change: Change::Step(|c, _| if c.mode == Mode::Auto { "hotkey" } else { "auto" }.into()),
-    },
-    Setting {
+        group: "Voice",
         key: "speed",
         label: "Speed",
         help: "0.5 to 2",
         show: |c| format!("{:.2}×", c.speed),
         change: Change::Step(|c, by| (c.speed + 0.05 * by as f32).to_string()),
+        share: Some(|c| (c.speed - 0.5) / 1.5),
     },
     Setting {
+        group: "Voice",
         key: "pitch",
         label: "Pitch",
         help: "0 to 2, 1 is the voice's own",
         show: |c| format!("{:.2}", c.pitch),
         change: Change::Step(|c, by| (c.pitch + 0.1 * by as f32).to_string()),
+        share: Some(|c| c.pitch / 2.0),
     },
     Setting {
+        group: "Reading",
+        key: "mode",
+        label: "Start reading",
+        help: "On a hotkey, or by itself as soon as you select something",
+        show: |c| if c.mode == Mode::Auto { "automatic" } else { "on hotkey" }.into(),
+        change: Change::Step(|c, _| if c.mode == Mode::Auto { "hotkey" } else { "auto" }.into()),
+        share: None,
+    },
+    Setting {
+        group: "Reading",
         key: "markdown",
         label: "Markdown as prose",
         help: "Skip the #, * and ` instead of reading them out",
         show: |c| on_off(c.markdown),
         change: Change::Step(|c, _| (!c.markdown).to_string()),
+        share: None,
     },
     Setting {
+        group: "Reading",
         key: "speak_code",
         label: "Code as words",
         help: "Say === as \"strictly equals\"",
         show: |c| on_off(c.speak_code),
         change: Change::Step(|c, _| (!c.speak_code).to_string()),
+        share: None,
     },
     Setting {
+        group: "Automatic mode",
         key: "auto_delay_ms",
-        label: "Automatic: wait",
+        label: "Wait",
         help: "How long a selection has to stay the same before it is read",
         show: |c| format!("{} ms", c.auto_delay_ms),
         change: Change::Step(|c, by| (c.auto_delay_ms as i64 + 100 * by as i64).max(100).to_string()),
+        share: None,
     },
     Setting {
+        group: "Automatic mode",
         key: "auto_min_chars",
-        label: "Automatic: at least",
+        label: "At least",
         help: "Shorter selections are left alone",
         show: |c| format!("{} characters", c.auto_min_chars),
         change: Change::Step(|c, by| (c.auto_min_chars as i64 + by as i64).max(1).to_string()),
+        share: None,
     },
     Setting {
+        group: "Automatic mode",
         key: "ignored_apps",
-        label: "Automatic: never in",
+        label: "Never in",
         help: "Apps, separated by commas",
         show: |c| c.ignored_apps.join(", "),
         change: Change::Type,
+        share: None,
+    },
+    Setting {
+        group: "Hotkeys",
+        key: "hotkeys.read",
+        label: "Read or stop",
+        help: HOTKEY_HELP,
+        show: |c| c.hotkeys.read.clone(),
+        change: Change::Type,
+        share: None,
+    },
+    Setting {
+        group: "Hotkeys",
+        key: "hotkeys.pause",
+        label: "Pause",
+        help: HOTKEY_HELP,
+        show: |c| c.hotkeys.pause.clone(),
+        change: Change::Type,
+        share: None,
+    },
+    Setting {
+        group: "Hotkeys",
+        key: "hotkeys.export",
+        label: "Save as MP3",
+        help: HOTKEY_HELP,
+        show: |c| c.hotkeys.export.clone(),
+        change: Change::Type,
+        share: None,
+    },
+    #[cfg(target_os = "linux")]
+    Setting {
+        group: "Hotkeys",
+        key: "start_at_login",
+        label: "Start at login",
+        help: "So the hotkeys work without opening this first",
+        show: |c| on_off(c.start_at_login),
+        change: Change::Step(|c, _| (!c.start_at_login).to_string()),
+        share: None,
     },
     #[cfg(windows)]
     Setting {
+        group: "Hotkeys",
         key: "games",
         label: "Games",
         help: "Programs no key is ever sent to, separated by commas; fullscreen ones never are",
         show: |c| c.games.join(", "),
         change: Change::Type,
+        share: None,
     },
     Setting {
+        group: "Files",
         key: "export_dir",
         label: "MP3 folder",
         help: "Where exports are saved",
         show: |c| c.export_dir.display().to_string(),
         change: Change::Type,
-    },
-    Setting {
-        key: "hotkeys.read",
-        label: "Hotkey: read or stop",
-        help: HOTKEY_HELP,
-        show: |c| c.hotkeys.read.clone(),
-        change: Change::Type,
-    },
-    Setting {
-        key: "hotkeys.pause",
-        label: "Hotkey: pause",
-        help: HOTKEY_HELP,
-        show: |c| c.hotkeys.pause.clone(),
-        change: Change::Type,
-    },
-    Setting {
-        key: "hotkeys.export",
-        label: "Hotkey: save MP3",
-        help: HOTKEY_HELP,
-        show: |c| c.hotkeys.export.clone(),
-        change: Change::Type,
+        share: None,
     },
 ];
 
-const HOTKEY_HELP: &str = if cfg!(windows) {
-    "Works while the background process runs"
-} else {
-    "Your desktop runs it: `audio-cursor keys` prints the lines to add"
-};
+const HOTKEY_HELP: &str = "Super, Ctrl, Alt or Shift and one more key, like Super+Shift+R";
 
 struct App {
     client: Option<Client>,
@@ -170,6 +205,7 @@ struct App {
     status: Status,
     text: String,
     lines: Vec<Range<usize>>,
+    sentences: Vec<usize>,
     /// What `lines` was made for: the text and the width.
     wrapped: (u64, u16),
     tab: Tab,
@@ -178,16 +214,22 @@ struct App {
     voices: ListState,
     settings: ListState,
     recent: ListState,
+    /// Asking whether to start at login, the first time.
+    asking: bool,
     typing: Option<String>,
     notice: Option<(String, bool, Instant)>,
     quit: bool,
 }
 
 pub fn run() -> Result<()> {
+    // Also asks those whose settings are from before there was a choice.
+    let first_time =
+        !std::fs::read_to_string(crate::config::path()).is_ok_and(|text| text.contains("start_at_login"));
     let config = Config::load()?;
     let client = Client::connect_or_start()?;
     let mut app = App::new(config);
     app.client = Some(client);
+    app.asking = first_time && cfg!(target_os = "linux");
     app.refresh();
     app.notice = None; // from before
     let mut terminal = ratatui::init();
@@ -207,6 +249,7 @@ impl App {
             status: Status::default(),
             text: String::new(),
             lines: Vec::new(),
+            sentences: vec![0],
             wrapped: (0, 0),
             tab: Tab::Now,
             query: String::new(),
@@ -214,6 +257,7 @@ impl App {
             voices: at(current),
             settings: at(0),
             recent: at(0),
+            asking: false,
             typing: None,
             notice: None,
             quit: false,
@@ -312,6 +356,15 @@ impl App {
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
             self.quit = true;
             return;
+        }
+        if self.asking {
+            let answer = match key.code {
+                KeyCode::Char('y') | KeyCode::Enter => "true",
+                KeyCode::Char('n') | KeyCode::Esc => "false",
+                _ => return,
+            };
+            self.asking = false;
+            return self.set("start_at_login", answer);
         }
         if self.typing.is_some() {
             return self.key_typing(key);
@@ -447,23 +500,27 @@ impl App {
         }
     }
 
-    // Drawing
+    // Drawing: one centred column, so a wide terminal doesn't stretch it apart
 
     fn draw(&mut self, frame: &mut Frame) {
-        let area = frame.area();
-        let margin = if area.width > 60 { 2 } else { 0 };
-        let area = Rect { x: area.x + margin, width: area.width - 2 * margin, ..area };
-        let [_, header, _, body, _, footer] = Layout::vertical([
+        let area = middle(frame.area(), 104);
+        let roomy = area.height >= 24;
+        let [_, header, _, tabs, _, body, _, footer, _] = Layout::vertical([
+            Constraint::Length(roomy as u16),
             Constraint::Length(1),
-            Constraint::Length(1),
-            Constraint::Length(1),
+            Constraint::Length(roomy as u16),
+            Constraint::Length(2),
+            Constraint::Length(roomy as u16),
             Constraint::Min(3),
+            Constraint::Length(roomy as u16),
             Constraint::Length(1),
-            Constraint::Length(1),
+            Constraint::Length(roomy as u16),
         ])
         .areas(area);
         self.draw_header(frame, header);
+        self.draw_tabs(frame, tabs);
         match self.tab {
+            _ if self.asking => draw_question(frame, body),
             Tab::Now => self.draw_now(frame, body),
             Tab::Voices => self.draw_voices(frame, body),
             Tab::Settings => self.draw_settings(frame, body),
@@ -473,26 +530,41 @@ impl App {
     }
 
     fn draw_header(&self, frame: &mut Frame, area: Rect) {
-        let mut left = vec![" ▌▍▎ ".fg(PURPLE).bold(), "Audio Cursor".fg(TEXT).bold(), "   ".into()];
-        for (i, (tab, name)) in TABS.iter().enumerate() {
-            let label = format!(" {} {name} ", i + 1);
-            left.push(if *tab == self.tab { label.fg(INK).bg(BLUE).bold() } else { label.fg(DIM) });
-            left.push(" ".into());
-        }
+        let left = Line::from(vec![
+            "▂".fg(BLUE),
+            "▅".fg(blend(BLUE, PURPLE, 0.3)),
+            "█".fg(blend(BLUE, PURPLE, 0.6)),
+            "▄".fg(PURPLE),
+            "  Audio Cursor".fg(TEXT).bold(),
+        ]);
         let (mark, word, colour) = match self.status.state.as_str() {
             "playing" => ("●", "reading", GREEN),
             "loading" => ("◌", "fetching", YELLOW),
-            "paused" => ("‖", "paused", YELLOW),
-            "stopped" => ("×", "not running", RED),
-            _ if self.config.mode == Mode::Auto => ("○", "automatic", CYAN),
-            _ => ("○", "ready", DIM),
+            "paused" => ("●", "paused", YELLOW),
+            "stopped" => ("●", "not running", RED),
+            _ if self.config.mode == Mode::Auto => ("●", "automatic", CYAN),
+            _ => ("●", "ready", DIM),
         };
-        let right = Line::from(vec![format!("{mark} ").fg(colour), word.fg(colour), " ".into()]);
-        let left = Line::from(left);
+        let right = Line::from(vec![format!("{mark} ").fg(colour), word.fg(SOFT)]);
         if left.width() + right.width() < area.width as usize {
             frame.render_widget(Paragraph::new(right).alignment(Alignment::Right), area);
         }
         frame.render_widget(left, area);
+    }
+
+    /// The pages, over a line that is lit under the open one.
+    fn draw_tabs(&self, frame: &mut Frame, area: Rect) {
+        let (mut names, mut rule) = (Vec::new(), Vec::new());
+        let mut used = 0;
+        for (tab, name) in TABS {
+            let open = tab == self.tab;
+            let label = format!("  {name}  ");
+            used += label.width();
+            rule.push(if open { "━".repeat(label.width()).fg(BLUE) } else { "─".repeat(label.width()).fg(LINE) });
+            names.push(if open { label.fg(TEXT).bold() } else { label.fg(DIM) });
+        }
+        rule.push("─".repeat((area.width as usize).saturating_sub(used)).fg(LINE));
+        frame.render_widget(Paragraph::new(vec![Line::from(names), Line::from(rule)]), area);
     }
 
     fn draw_footer(&mut self, frame: &mut Frame, area: Rect) {
@@ -500,23 +572,20 @@ impl App {
             self.notice = None;
         }
         if let Some((message, bad, _)) = &self.notice {
-            let colour = if *bad { RED } else { GREEN };
-            frame.render_widget(Line::from(vec![" ".into(), message.as_str().fg(colour)]), area);
+            let (mark, colour) = if *bad { ("✗ ", RED) } else { ("✓ ", GREEN) };
+            let line = Line::from(vec![mark.fg(colour), message.as_str().fg(TEXT)]);
+            frame.render_widget(Paragraph::new(line).alignment(Alignment::Center), area);
             return;
         }
         if let Some((done, total)) = self.status.export {
-            let width = 24;
-            let filled = (done * width).checked_div(total).unwrap_or(0);
-            let bar = vec![
-                " Saving MP3 ".fg(SOFT),
-                "━".repeat(filled).fg(PURPLE),
-                "─".repeat(width - filled).fg(LINE),
-                format!(" {done}/{total}").fg(DIM),
-            ];
-            frame.render_widget(Line::from(bar), area);
+            let mut spans = vec!["Saving MP3  ".fg(SOFT)];
+            spans.extend(meter(done as f32 / total.max(1) as f32, 30, PURPLE));
+            spans.push(format!("  {done}/{total}").fg(DIM));
+            frame.render_widget(Paragraph::new(Line::from(spans)).alignment(Alignment::Center), area);
             return;
         }
         let keys: &[(&str, &str)] = match self.tab {
+            _ if self.asking => &[("y", "yes"), ("n", "not now")],
             _ if self.typing.is_some() => &[("enter", "save"), ("ctrl+u", "clear"), ("esc", "cancel")],
             Tab::Now => &[
                 ("space", "pause"),
@@ -531,133 +600,229 @@ impl App {
             Tab::Settings => &[("↑↓", "choose"), ("←→", "change"), ("enter", "edit"), ("tab", "next page"), ("q", "close")],
             Tab::Recent => &[("enter", "read"), ("e", "save MP3"), ("space", "pause"), ("tab", "next page"), ("q", "close")],
         };
-        let mut spans = vec![Span::raw(" ")];
-        for (key, what) in keys {
+        let mut spans = Vec::new();
+        for (i, (key, what)) in keys.iter().enumerate() {
+            if i > 0 {
+                spans.push("   ".into());
+            }
             spans.push(key.fg(BLUE));
-            spans.push(format!(" {what}   ").fg(DIM));
+            spans.push(format!(" {what}").fg(DIM));
         }
-        frame.render_widget(Line::from(spans), area);
+        frame.render_widget(Paragraph::new(Line::from(spans)).alignment(Alignment::Center), area);
     }
 
     fn draw_now(&mut self, frame: &mut Frame, area: Rect) {
-        let [page, bars, _, progress] = Layout::vertical([
+        let player = if area.height >= 15 { 8 } else { 3 };
+        let [page, _, player] = Layout::vertical([
             Constraint::Min(1),
-            Constraint::Length(if area.height > 12 { 2 } else { 0 }),
-            Constraint::Length(1),
-            Constraint::Length(1),
+            Constraint::Length((area.height >= 15) as u16),
+            Constraint::Length(player.min(area.height.saturating_sub(1))),
         ])
         .areas(area);
-        let block = panel("");
-        let inside = block.inner(page);
-        frame.render_widget(block, page);
-
         if self.text.is_empty() {
-            self.draw_welcome(frame, inside);
+            self.draw_welcome(frame, page);
         } else {
-            self.draw_text(frame, inside);
+            self.draw_text(frame, middle(page, 80));
         }
-        if bars.height > 0 {
-            self.draw_bars(frame, bars);
-        }
-
-        let voice = voices::find(&self.config.voice).map_or(self.config.voice.as_str(), |v| &v.name);
-        let left = format!(" {voice}  {:.2}×  ", self.config.speed);
-        let done = if self.status.length == 0 { 0.0 } else { self.status.word.1 as f64 / self.status.length as f64 };
-        let right = format!("  {:>3.0}% ", done * 100.0);
-        let width = (progress.width as usize).saturating_sub(left.width() + right.width());
-        let filled = (width as f64 * done).round() as usize;
-        let line = vec![
-            left.fg(SOFT),
-            "━".repeat(filled).fg(BLUE),
-            "─".repeat(width - filled.min(width)).fg(LINE),
-            right.fg(SOFT),
-        ];
-        frame.render_widget(Line::from(line), progress);
+        self.draw_player(frame, player);
     }
 
     fn draw_welcome(&self, frame: &mut Frame, area: Rect) {
-        let mut lines = vec![Line::from("Select some text in any app".fg(TEXT).bold()), Line::default()];
-        if self.config.mode == Mode::Auto {
-            lines.push("and it is read to you.".fg(SOFT).into());
-        } else {
-            lines.push(Line::from(vec![
-                "then press ".fg(SOFT),
-                format!(" {} ", self.config.hotkeys.read).fg(INK).bg(PURPLE).bold(),
-                " to hear it.".fg(SOFT),
-            ]));
-            if !cfg!(windows) {
-                lines.push(Line::default());
-                lines.push("First time? `audio-cursor keys` shows how to set the hotkey.".fg(DIM).into());
+        const LOGO: [u8; 15] = [1, 2, 4, 3, 6, 8, 5, 9, 5, 8, 6, 3, 4, 2, 1];
+        let mut lines = Vec::new();
+        if area.height >= 13 {
+            for row in 0..3 {
+                lines.push(Line::from_iter(LOGO.iter().enumerate().flat_map(|(i, &size)| {
+                    // Three rows of four dots, grown from the middle
+                    let dots: u32 = (0..4)
+                        .filter(|dot| ((row * 4 + dot) as f32 - 5.5).abs() < size as f32 * 0.68)
+                        .map(|dot| [0x1 | 0x8, 0x2 | 0x10, 0x4 | 0x20, 0x40 | 0x80][dot])
+                        .sum();
+                    let colour = blend(BLUE, PURPLE, i as f32 / 14.0);
+                    [char::from_u32(0x2800 + dots).unwrap_or(' ').to_string().fg(colour), " ".into()]
+                })));
             }
+            lines.push(Line::default());
+        }
+        lines.push(Line::from("Select text in any app".fg(TEXT).bold()));
+        lines.push(if self.config.mode == Mode::Auto {
+            Line::from("and it is read to you, by itself".fg(SOFT))
+        } else {
+            Line::from("then press a key to hear it".fg(SOFT))
+        });
+        lines.push(Line::default());
+        let hotkeys = &self.config.hotkeys;
+        let widest = [&hotkeys.read, &hotkeys.pause, &hotkeys.export].map(|k| k.width() + 2).into_iter().max().unwrap_or(0);
+        for (keys, what) in
+            [(&hotkeys.read, "read, or stop"), (&hotkeys.pause, "pause"), (&hotkeys.export, "save as MP3")]
+        {
+            if keys.is_empty() {
+                continue;
+            }
+            let cap = format!(" {keys} ");
+            lines.push(Line::from(vec![
+                " ".repeat(widest - cap.width()).into(),
+                cap.fg(TEXT).bg(PANEL).bold(),
+                format!("  {what:<13}").fg(SOFT),
+            ]));
+        }
+        if !self.status.hotkeys.is_empty() {
+            lines.push(Line::default());
+            lines.push(self.status.hotkeys.as_str().fg(YELLOW).into());
         }
         let top = area.height.saturating_sub(lines.len() as u16) / 2;
         let area = Rect { y: area.y + top, height: area.height - top, ..area };
         frame.render_widget(Paragraph::new(lines).alignment(Alignment::Center), area);
     }
 
+    /// The text like the words of a song: the sentence being read is lit, and what
+    /// is far from it fades.
     fn draw_text(&mut self, frame: &mut Frame, area: Rect) {
         if self.wrapped != (self.status.text_id, area.width) {
             self.lines = wrap(&self.text, area.width as usize);
+            self.sentences = crate::chunk::sentence_starts(&self.text);
             self.wrapped = (self.status.text_id, area.width);
         }
         let idle = matches!(self.status.state.as_str(), "idle" | "stopped");
         let word = self.status.word.0..self.status.word.1;
-        let current = self.lines.partition_point(|l| l.end <= word.start).min(self.lines.len().saturating_sub(1));
-        // Keep the word a third of the way down, without scrolling past the end.
+        let next = self.sentences.partition_point(|&s| s <= word.start);
+        let sentence = self.sentences[next.saturating_sub(1)]
+            ..self.sentences.get(next).copied().unwrap_or(self.text.len());
+        let last = self.lines.len().saturating_sub(1);
+        let current = self.lines.partition_point(|l| l.end <= word.start).min(last);
+        // Keep the word in the middle, once there is something above to scroll away.
         let height = area.height as usize;
-        let top = current.saturating_sub(height / 3).min(self.lines.len().saturating_sub(height));
+        let top = if idle { 0 } else { current.saturating_sub(height / 2).min(self.lines.len().saturating_sub(height)) };
+        // A short text sits in the middle.
+        let space = height.saturating_sub(self.lines.len()) / 2;
+        let area = Rect { y: area.y + space as u16, height: area.height - space as u16, ..area };
         let lines: Vec<Line> = self.lines[top..]
             .iter()
+            .enumerate()
             .take(height)
-            .map(|line| {
+            .map(|(i, line)| {
                 if idle {
                     return Line::from(self.text[line.clone()].fg(SOFT));
                 }
-                let from = word.start.clamp(line.start, line.end);
-                let to = word.end.clamp(from, line.end);
-                Line::from(vec![
-                    self.text[line.start..from].fg(DIM),
-                    self.text[from..to].fg(INK).bg(CYAN).bold(),
-                    self.text[to..line.end].fg(TEXT),
-                ])
+                let distance = (top + i).abs_diff(current) as f32 / (height as f32 / 2.0).max(4.0);
+                let far = blend(SOFT, LINE, (0.25 + distance * 0.75).min(1.0));
+                let at = |x: usize| x.clamp(line.start, line.end);
+                let cuts = [line.start, at(sentence.start), at(word.start), at(word.end), at(sentence.end), line.end];
+                let styles = [
+                    Style::new().fg(far),
+                    Style::new().fg(TEXT),
+                    Style::new().fg(INK).bg(CYAN).add_modifier(Modifier::BOLD),
+                    Style::new().fg(TEXT),
+                    Style::new().fg(far),
+                ];
+                Line::from_iter(
+                    styles
+                        .into_iter()
+                        .zip(cuts.windows(2))
+                        .map(|(style, cut)| Span::styled(&self.text[cut[0]..cut[1].max(cut[0])], style)),
+                )
             })
             .collect();
         frame.render_widget(Paragraph::new(lines), area);
     }
 
-    /// The voice as it moves, the latest on the right.
-    fn draw_bars(&self, frame: &mut Frame, area: Rect) {
-        const STEPS: [char; 9] = [' ', '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+    fn draw_player(&self, frame: &mut Frame, area: Rect) {
+        let block = panel("");
+        let inside = block.inner(area);
+        frame.render_widget(block, area);
+        let [wave, _, progress, _, about] = if inside.height >= 6 {
+            Layout::vertical([3, 0, 1, 1, 1].map(Constraint::Length)).areas(inside)
+        } else {
+            Layout::vertical([0, 0, 1, 0, 0].map(Constraint::Length)).areas(inside)
+        };
+        self.draw_wave(frame, wave);
+
+        let idle = matches!(self.status.state.as_str(), "idle" | "stopped");
+        let length = self.status.length;
+        let done = if idle || length == 0 { 0.0 } else { self.status.word.1 as f32 / length as f32 };
+        // Some fifteen characters are said in a second.
+        let left = (length as f32 * (1.0 - done) / (15.0 * self.config.speed)).round() as usize;
+        let right = match (idle, left) {
+            (true, _) => String::new(),
+            (_, 0..60) => format!("  about {left} s left"),
+            _ => format!("  about {} min left", left.div_ceil(60)),
+        };
+        let mark = match self.status.state.as_str() {
+            "playing" | "loading" => "▶  ".fg(GREEN),
+            "paused" => "‖  ".fg(YELLOW),
+            _ => "■  ".fg(DIM),
+        };
+        let mut spans = vec![mark];
+        let width = (progress.width as usize).saturating_sub(3 + right.width());
+        spans.extend(meter(done, width, BLUE));
+        spans.push(right.fg(DIM));
+        frame.render_widget(Line::from(spans), progress);
+
+        let mut voice = match voices::find(&self.config.voice) {
+            Some(v) => vec![v.name.as_str().fg(TEXT).bold(), format!("  {}, {}", v.language, v.country).fg(DIM)],
+            None => vec![self.config.voice.as_str().fg(TEXT)],
+        };
+        let speed = Line::from(vec!["speed ".fg(DIM), format!("{:.2}×", self.config.speed).fg(TEXT).bold()]);
+        voice.insert(0, "♪  ".fg(PURPLE));
+        frame.render_widget(Line::from(voice), about);
+        frame.render_widget(Paragraph::new(speed).alignment(Alignment::Right), about);
+    }
+
+    /// The voice as it moves, the latest on the right, mirrored about the middle.
+    fn draw_wave(&self, frame: &mut Frame, area: Rect) {
+        if area.height < 3 {
+            return;
+        }
         let playing = self.status.state == "playing";
         let levels = &self.status.levels;
-        let count = (area.width as usize / 2).min(crate::engine::LEVELS);
-        let heights: Vec<f32> = (0..count)
+        let count = area.width as usize;
+        let sizes: Vec<f32> = (0..count)
             .map(|i| match (i + levels.len()).checked_sub(count) {
-                Some(at) if playing => (levels[at] * 1.6).min(1.0) * 16.0,
-                _ => 0.0,
+                Some(at) if playing => 0.6 + (levels[at] * 1.7).min(1.0) * 5.4,
+                _ => 0.6,
             })
             .collect();
-        let rows = [8.0, 0.0].map(|base| {
-            Line::from_iter(heights.iter().enumerate().map(|(i, height)| {
-                let step = (height - base).clamp(0.0, 8.0).round() as usize;
-                let step = if base == 0.0 { step.max(1) } else { step };
-                let colour = if playing { blend(BLUE, PURPLE, i as f32 / count as f32) } else { LINE };
-                Span::styled(format!("{} ", STEPS[step]), Style::new().fg(colour))
-            }))
-        });
-        frame.render_widget(Paragraph::new(rows.to_vec()).alignment(Alignment::Center), area);
+        let rows: Vec<Line> = (0..3)
+            .map(|row| {
+                Line::from_iter(sizes.iter().enumerate().map(|(i, size)| {
+                    let dots: u32 = (0..4)
+                        .filter(|dot| ((row * 4 + dot) as f32 - 5.5).abs() < *size)
+                        .map(|dot| [0x1, 0x2, 0x4, 0x40][dot])
+                        .sum();
+                    let colour = if playing { blend(BLUE, PURPLE, i as f32 / count as f32) } else { LINE };
+                    Span::styled(char::from_u32(0x2800 + dots).unwrap_or(' ').to_string(), Style::new().fg(colour))
+                }))
+            })
+            .collect();
+        frame.render_widget(Paragraph::new(rows), area);
     }
 
     fn draw_voices(&mut self, frame: &mut Frame, area: Rect) {
-        let [search, list] = Layout::vertical([Constraint::Length(3), Constraint::Min(1)]).areas(area);
-        let block = panel("Search");
-        let typed = if self.query.is_empty() {
-            vec!["▏".fg(BLUE), "a name, language, country, male or female".fg(DIM)]
+        let [search, _, rest] =
+            Layout::vertical([Constraint::Length(1), Constraint::Length(1), Constraint::Min(1)]).areas(area);
+        let mut typed = vec!["  ⌕  ".fg(BLUE)];
+        if self.query.is_empty() {
+            typed.extend(["▏".fg(BLUE), "Search a name, language, country, male or female".fg(DIM)]);
         } else {
-            vec![self.query.as_str().fg(TEXT), "▏".fg(BLUE)]
-        };
-        frame.render_widget(Paragraph::new(Line::from(typed)).block(block), search);
+            typed.extend([self.query.as_str().fg(TEXT), "▏".fg(BLUE)]);
+        }
+        frame.render_widget(Paragraph::new(Line::from(typed)).style(Style::new().bg(PANEL)), search);
+        let count = format!("{} voices  ", self.found.len());
+        if search.width > 80 {
+            frame.render_widget(Paragraph::new(count.fg(DIM)).alignment(Alignment::Right), search);
+        }
 
+        if self.found.is_empty() {
+            let nothing = vec![Line::default(), "No voice like that".fg(TEXT).into(), "Esc clears the search".fg(DIM).into()];
+            return frame.render_widget(Paragraph::new(nothing).alignment(Alignment::Center), rest);
+        }
+        let details = if rest.width >= 84 { 34 } else { 0 };
+        let [list, _, card] = Layout::horizontal([
+            Constraint::Min(1),
+            Constraint::Length(if details > 0 { 2 } else { 0 }),
+            Constraint::Length(details),
+        ])
+        .areas(rest);
         let items: Vec<ListItem> = self
             .found
             .iter()
@@ -667,88 +832,171 @@ impl App {
                     if used { "● ".fg(GREEN) } else { "  ".into() },
                     fit(&v.name, 20).fg(if used { GREEN } else { TEXT }),
                     fit(&v.language, 16).fg(SOFT),
-                    fit(&v.country, 22).fg(DIM),
-                    v.gender.as_str().fg(DIM),
+                    v.country.as_str().fg(DIM),
                 ]))
             })
             .collect();
-        let title = format!("{} voices", self.found.len());
-        if items.is_empty() {
-            let nothing = Paragraph::new("No voice like that. Esc clears the search.".fg(DIM)).block(panel(&title));
-            return frame.render_widget(nothing, list);
+        frame.render_stateful_widget(chooser(items), list, &mut self.voices);
+
+        let chosen = self.voices.selected().and_then(|i| self.found.get(i));
+        if let (Some(v), true) = (chosen, details > 0) {
+            let used = v.id == self.config.voice;
+            let row = |name: &'static str, value: &'static str| Line::from(vec![fit(name, 10).fg(DIM), value.fg(SOFT)]);
+            let key = |key: &'static str, what: &'static str| Line::from(vec![fit(key, 10).fg(BLUE), what.fg(SOFT)]);
+            let lines = vec![
+                v.name.as_str().fg(TEXT).bold().into(),
+                if used { "● reading for you".fg(GREEN).into() } else { Line::default() },
+                Line::default(),
+                row("Language", &v.language),
+                row("Country", &v.country),
+                row("Gender", &v.gender),
+                Line::default(),
+                key("→", "listen"),
+                key("enter", if used { "in use" } else { "use this voice" }),
+            ];
+            let card = Rect { height: card.height.min(13), ..card };
+            frame.render_widget(Paragraph::new(lines).block(panel("").padding(Padding::uniform(1))), card);
         }
-        frame.render_stateful_widget(chooser(items, &title), list, &mut self.voices);
     }
 
     fn draw_settings(&mut self, frame: &mut Frame, area: Rect) {
         let selected = self.settings.selected().unwrap_or(0);
-        let items: Vec<ListItem> = SETTINGS
-            .iter()
-            .enumerate()
-            .map(|(i, setting)| {
-                let value = (setting.show)(&self.config);
-                let value = if value.is_empty() { "none".to_string() } else { value };
-                let arrows = i == selected && matches!(setting.change, Change::Step(_));
-                let value = if arrows { format!("‹ {value} ›") } else { format!("  {value}") };
-                ListItem::new(Line::from(vec![
-                    fit(setting.label, 24).fg(TEXT),
-                    value.fg(if i == selected { CYAN } else { SOFT }),
-                ]))
-            })
-            .collect();
         let [list, help] = Layout::vertical([Constraint::Min(1), Constraint::Length(1)]).areas(area);
-        frame.render_stateful_widget(chooser(items, "Settings"), list, &mut self.settings);
-        frame.render_widget(Line::from(vec!["  ".into(), SETTINGS[selected].help.fg(DIM).italic()]), help);
+        let list = middle(list, 84);
+        let spaced = list.height as usize >= SETTINGS.len() + 9;
+        let mut rows: Vec<Line> = Vec::new();
+        let mut at = 0;
+        for (i, setting) in SETTINGS.iter().enumerate() {
+            if i == 0 || SETTINGS[i - 1].group != setting.group {
+                if i > 0 && spaced {
+                    rows.push(Line::default());
+                }
+                rows.push(Line::from(setting.group.fg(PURPLE).bold()));
+            }
+            let chosen = i == selected;
+            if chosen {
+                at = rows.len();
+            }
+            let mut spans = vec![if chosen { "▌ ".fg(BLUE) } else { "  ".into() }];
+            spans.push(fit(setting.label, 26).fg(if chosen { TEXT } else { SOFT }));
+            let value = (setting.show)(&self.config);
+            match value.as_str() {
+                "on" => spans.extend(["━━".fg(GREEN), "●".fg(GREEN), " on".fg(TEXT)]),
+                "off" => spans.extend(["●".fg(DIM), "━━".fg(LINE), " off".fg(DIM)]),
+                "" => spans.push("none".fg(DIM)),
+                _ => {
+                    if let Some(share) = setting.share {
+                        spans.extend(meter(share(&self.config), 20, BLUE));
+                        spans.push("  ".into());
+                    }
+                    let room = (list.width as usize).saturating_sub(29);
+                    spans.push(fit(&value, room.min(value.width() + 1)).fg(if chosen { CYAN } else { TEXT }));
+                }
+            }
+            let mut line = Line::from(spans);
+            if chosen {
+                line.push_span(" ".repeat((list.width as usize).saturating_sub(line.width())));
+                line = line.style(Style::new().bg(PANEL));
+            }
+            rows.push(line);
+        }
+        let height = list.height as usize;
+        let top = at.saturating_sub(height / 2).min(rows.len().saturating_sub(height));
+        frame.render_widget(Paragraph::new(rows.split_off(top)), list);
+        let about = SETTINGS[selected].help.fg(DIM).italic();
+        frame.render_widget(Paragraph::new(about).alignment(Alignment::Center), help);
 
         if let Some(typed) = &self.typing {
-            let width = area.width.min(70);
-            let window = Rect {
-                x: area.x + (area.width - width) / 2,
-                y: area.y + area.height.saturating_sub(3) / 2,
-                width,
-                height: 3.min(area.height),
-            };
+            let window = window(area, 70, 5);
             // Show the end, where the typing happens.
-            let room = (width as usize).saturating_sub(6);
+            let room = (window.width as usize).saturating_sub(6);
             let mut from = 0;
             while typed[from..].width() > room {
                 from += typed[from..].chars().next().map_or(1, char::len_utf8);
             }
             let line = Line::from(vec![typed[from..].fg(TEXT), "▏".fg(BLUE)]);
             frame.render_widget(Clear, window);
-            let block = panel(SETTINGS[selected].label).border_style(Style::new().fg(BLUE));
+            let block =
+                panel(SETTINGS[selected].label).border_style(Style::new().fg(BLUE)).padding(Padding::uniform(1));
             frame.render_widget(Paragraph::new(line).block(block), window);
         }
     }
 
     fn draw_recent(&mut self, frame: &mut Frame, area: Rect) {
         if self.status.recent.is_empty() {
-            let nothing = "Nothing yet. What you listen to shows up here until the background process stops.";
-            let nothing = Paragraph::new(nothing.fg(DIM)).wrap(Default::default()).block(panel("Recent"));
-            return frame.render_widget(nothing, area);
+            let lines = vec![
+                "Nothing yet".fg(TEXT).bold().into(),
+                "What you listen to is listed here, until Audio Cursor quits.".fg(DIM).into(),
+            ];
+            let area = window(area, area.width, 2);
+            return frame.render_widget(Paragraph::new(lines).alignment(Alignment::Center), area);
         }
         let width = (area.width as usize).saturating_sub(8);
-        let items: Vec<ListItem> =
-            self.status.recent.iter().map(|text| ListItem::new(fit(text, width).fg(TEXT))).collect();
+        let items: Vec<ListItem> = self
+            .status
+            .recent
+            .iter()
+            .enumerate()
+            .map(|(i, text)| {
+                let line = Line::from(vec![format!("{:>2}  ", i + 1).fg(DIM), fit(text, width).fg(TEXT)]);
+                ListItem::new(vec![line, Line::default()])
+            })
+            .collect();
         let last = items.len() - 1;
         if self.recent.selected().is_none_or(|i| i > last) {
             self.recent.select(Some(last));
         }
-        frame.render_stateful_widget(chooser(items, "Recent"), area, &mut self.recent);
+        frame.render_stateful_widget(chooser(items), area, &mut self.recent);
     }
+}
+
+/// The middle of `area`, at most `width` wide, with a little air at the sides.
+fn middle(area: Rect, width: u16) -> Rect {
+    let air = if area.width > 60 { 2 } else { 0 };
+    let width = width.min(area.width - 2 * air);
+    Rect { x: area.x + (area.width - width) / 2, width, ..area }
+}
+
+/// A window of this size, or what fits, in the middle of `area`.
+fn window(area: Rect, width: u16, height: u16) -> Rect {
+    let (width, height) = (width.min(area.width), height.min(area.height));
+    Rect { x: area.x + (area.width - width) / 2, y: area.y + (area.height - height) / 2, width, height }
+}
+
+/// A line filled up to a knob.
+fn meter(share: f32, width: usize, colour: Color) -> [Span<'static>; 3] {
+    let track = width.saturating_sub(1);
+    let filled = ((track as f32 * share.clamp(0.0, 1.0)).round() as usize).min(track);
+    ["━".repeat(filled).fg(colour), if width > 0 { "●".fg(colour) } else { "".into() }, "─".repeat(track - filled).fg(LINE)]
+}
+
+fn draw_question(frame: &mut Frame, area: Rect) {
+    let window = window(area, 58, 8);
+    let lines = vec![
+        Line::from("Start Audio Cursor when you log in?".fg(TEXT).bold()),
+        Line::from("Then the hotkeys always work.".fg(SOFT)),
+        Line::default(),
+        Line::from(vec![
+            " y ".fg(INK).bg(GREEN).bold(),
+            " yes      ".fg(SOFT),
+            " n ".fg(TEXT).bg(PANEL).bold(),
+            " not now".fg(SOFT),
+        ]),
+    ];
+    let block = panel("Welcome").border_style(Style::new().fg(BLUE)).padding(Padding::uniform(1));
+    frame.render_widget(Paragraph::new(lines).alignment(Alignment::Center).block(block), window);
 }
 
 fn panel(title: &str) -> Block<'static> {
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(Style::new().fg(LINE))
-        .padding(Padding::horizontal(1));
+        .padding(Padding::horizontal(2));
     if title.is_empty() { block } else { block.title(format!(" {title} ").fg(SOFT)) }
 }
 
-fn chooser<'a>(items: Vec<ListItem<'a>>, title: &str) -> List<'a> {
+fn chooser(items: Vec<ListItem>) -> List {
     List::new(items)
-        .block(panel(title))
         .highlight_style(Style::new().bg(PANEL).add_modifier(Modifier::BOLD))
         .highlight_symbol(Line::from("▌ ".fg(BLUE)))
         .scroll_padding(2)
@@ -865,6 +1113,11 @@ mod tests {
                 screen(&mut app, width, height);
             }
         }
+        app.asking = true;
+        for (width, height) in [(100, 30), (12, 6), (2, 2)] {
+            screen(&mut app, width, height);
+        }
+        app.asking = false;
         app.tab = Tab::Settings;
         app.typing = Some("a long value ".repeat(20));
         for (width, height) in [(100, 30), (12, 6), (2, 2)] {

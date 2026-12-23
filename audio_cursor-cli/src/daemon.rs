@@ -25,6 +25,7 @@ struct Memory {
     change: u64,
     recent: VecDeque<String>,
     export: Option<(usize, usize)>,
+    hotkeys: String,
     notice: String,
     notice_id: u64,
     /// When a terminal UI last asked how things are: it shows notices itself.
@@ -59,6 +60,12 @@ pub fn run() -> Result<()> {
     std::thread::spawn(move || automatic.follow(changes));
     #[cfg(windows)]
     daemon.clone().start_hotkeys();
+    #[cfg(target_os = "linux")]
+    {
+        daemon.settle();
+        let daemon = daemon.clone();
+        crate::hyprland::on_reload(move || daemon.settle());
+    }
 
     for stream in listener.incoming().filter_map(Result::ok) {
         let daemon = daemon.clone();
@@ -154,10 +161,14 @@ impl Daemon {
                 self.engine.set_voice(config.voice())?;
                 #[cfg(windows)]
                 hotkeys::reload();
+                #[cfg(target_os = "linux")]
+                self.settle();
             }
             Request::Status { text_id } => reply.status = Some(self.status(text_id)),
             Request::Quit => {
                 self.engine.stop();
+                #[cfg(target_os = "linux")]
+                let _ = crate::hyprland::clear();
                 // After the answer has gone out
                 std::thread::spawn(|| {
                     std::thread::sleep(Duration::from_millis(50));
@@ -166,6 +177,25 @@ impl Daemon {
             }
         }
         Ok(reply)
+    }
+
+    /// Bring the hotkeys and the start at login in line with the settings.
+    #[cfg(target_os = "linux")]
+    fn settle(&self) {
+        let config = self.config();
+        let problem = if !crate::hyprland::running() {
+            "This desktop needs to be told about the hotkeys: see `audio-cursor keys`".into()
+        } else {
+            match crate::hyprland::set(&config.hotkeys) {
+                Ok(taken) if taken.is_empty() => String::new(),
+                Ok(taken) => format!("Already used in your Hyprland config, so left alone: {}", taken.join(", ")),
+                Err(e) => format!("The hotkeys could not be set: {e:#}"),
+            }
+        };
+        self.memory.lock().unwrap().hotkeys = problem;
+        if let Err(e) = crate::autostart::set(config.start_at_login) {
+            tell(&self.memory, &format!("Starting at login could not be changed: {e:#}"));
+        }
     }
 
     fn read(&self, text: &str) -> Result<()> {
@@ -305,6 +335,7 @@ impl Daemon {
             notice: memory.notice.clone(),
             notice_id: memory.notice_id,
             export: memory.export,
+            hotkeys: memory.hotkeys.clone(),
             recent: memory
                 .recent
                 .iter()

@@ -77,6 +77,9 @@ pub struct Status {
     pub notice_id: u64,
     /// Parts done and parts in all, while an export is running.
     pub export: Option<(usize, usize)>,
+    /// What is wrong with the hotkeys, if anything.
+    #[serde(default)]
+    pub hotkeys: String,
     /// The start of each text read lately, the last one first.
     pub recent: Vec<String>,
 }

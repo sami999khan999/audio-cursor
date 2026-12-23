@@ -3,10 +3,7 @@
 
 use super::{OnChange, Selection, wayland, x11};
 use anyhow::{Context, Result};
-use std::io::{Read, Write};
-use std::os::unix::net::UnixStream;
 use std::sync::Arc;
-use std::time::Duration;
 
 pub enum Watcher {
     Wayland(Arc<wayland::Watcher>),
@@ -39,14 +36,8 @@ pub fn focused_app() -> Option<String> {
     hyprland().or_else(x11::focused_app)
 }
 
-fn hyprland() -> Option<String> {
-    let instance = std::env::var("HYPRLAND_INSTANCE_SIGNATURE").ok()?;
-    let path = dirs::runtime_dir()?.join("hypr").join(instance).join(".socket.sock");
-    let mut socket = UnixStream::connect(path).ok()?;
-    socket.set_read_timeout(Some(Duration::from_millis(500))).ok()?;
-    socket.write_all(b"j/activewindow").ok()?;
-    let mut answer = String::new();
-    socket.read_to_string(&mut answer).ok()?;
+fn hyprland()-> Option<String> {
+    let answer = crate::hyprland::ask("j/activewindow").ok()?;
     let window: serde_json::Value = serde_json::from_str(&answer).ok()?;
     Some(window["class"].as_str()?.to_string())
 }

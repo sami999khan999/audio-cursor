@@ -23,7 +23,7 @@ const RECYCLE_AFTER: usize = 25;
 const RETRY_PAUSES: [u64; 3] = [250, 800, 2000];
 /// Samples handed to the device at a time, and so how finely position is known.
 const BLOCK: usize = 240;
-pub const LEVELS: usize = 48;
+const LEVELS: usize = 100;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum State {

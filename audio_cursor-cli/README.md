@@ -8,7 +8,7 @@
 
 A small background program that reads whatever you have selected, in the browser, the terminal or anywhere else, in the same natural voices as the Audio Cursor extensions. A terminal UI picks the voice and changes the settings.
 
-![Rust](https://img.shields.io/badge/Rust-2024-1a1b26?style=for-the-badge&logo=rust&logoColor=e0af68&labelColor=292e42) ![Linux](https://img.shields.io/badge/Linux-Wayland%20%2B%20X11-1a1b26?style=for-the-badge&logo=linux&logoColor=c0caf5&labelColor=292e42) ![Windows](https://img.shields.io/badge/Windows-beta-1a1b26?style=for-the-badge&logo=gitforwindows&logoColor=6b8fe0&labelColor=292e42) ![npm](https://img.shields.io/badge/npm-0.1.0-6b8fe0?style=for-the-badge&logo=npm&logoColor=f7768e&labelColor=292e42)
+![Rust](https://img.shields.io/badge/Rust-2024-1a1b26?style=for-the-badge&logo=rust&logoColor=e0af68&labelColor=292e42) ![Linux](https://img.shields.io/badge/Linux-Wayland%20%2B%20X11-1a1b26?style=for-the-badge&logo=linux&logoColor=c0caf5&labelColor=292e42) ![Windows](https://img.shields.io/badge/Windows-beta-1a1b26?style=for-the-badge&logo=gitforwindows&logoColor=6b8fe0&labelColor=292e42) ![npm](https://img.shields.io/badge/npm-0.1.1-6b8fe0?style=for-the-badge&logo=npm&logoColor=f7768e&labelColor=292e42)
 
 [**Features**](#features) &nbsp;·&nbsp; [**Screenshots**](#screenshots) &nbsp;·&nbsp; [**Getting started**](#getting-started) &nbsp;·&nbsp; [**How it works**](#how-it-works) &nbsp;·&nbsp; [**Development**](#development)
 
@@ -51,15 +51,14 @@ A small background program that reads whatever you have selected, in the browser
 <p align="center"><img src="docs/readme/divider.svg" width="100%" height="48" alt=""></p>
 
 <h3 align="center">Getting started</h3>
-<p align="center">Install it, set the hotkey, select something.</p>
+<p align="center">Install it, open it once, select something.</p>
 
 > [!NOTE]
-> Needs Node 18+ to install, and the internet to speak: the text you listen to is sent to Microsoft's Edge voice service.
+> Needs Node 18+ to install, and the internet to speak: the text you listen to is sent to Microsoft's Edge voice service. The hotkeys are set by themselves on Hyprland and Windows; on other Linux desktops, `audio-cursor keys` prints what to add.
 
 ```sh
 npm install -g audio-cursor
-audio-cursor keys       # Linux: prints the lines that give your desktop the hotkeys
-audio-cursor            # the terminal UI
+audio-cursor            # opens the terminal UI and sets the hotkeys
 ```
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" height="48" alt=""></p>
@@ -126,6 +125,7 @@ games = []                     # Windows: programs no key is ever sent to
 speak_code = false             # say === as "strictly equals"
 markdown = true                # read Markdown as prose
 export_dir = "/home/me/Music/Audio Cursor"
+start_at_login = false         # Linux: have the hotkeys from login on
 
 [hotkeys]
 read = "Super+R"
@@ -153,6 +153,8 @@ src/
   engine.rs           playback, word by word
   edge.rs, token.rs   the voice service
   chunk.rs            splitting text, Markdown and code as speech
+  hyprland.rs         hotkeys on Hyprland
+  autostart.rs        starting at login
   select/             the selection on Wayland, X11 and Windows
   tui.rs              the terminal UI
 npm/                  the launcher and the package builder

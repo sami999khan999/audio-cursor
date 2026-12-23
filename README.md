@@ -43,7 +43,7 @@ Natural AI speech for your selections, with live word sync, adjustable speed and
     <td width="50%" align="center" valign="top"><b><a href="audio_cursor-vscode-extention/">VS Code extension</a></b><br><sub>VS Code, Cursor, VSCodium: install <code>release/audio-cursor-0.8.8.vsix</code> from the extension's folder.</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center" valign="top"><b><a href="audio_cursor-cli/">Desktop program</a></b><br><sub>Linux, and Windows as a beta: run <code>npm install -g audio-cursor</code>, then <code>audio-cursor keys</code> to set up the hotkey.</sub></td>
+    <td colspan="2" align="center" valign="top"><b><a href="audio_cursor-cli/">Desktop program</a></b><br><sub>Linux, and Windows as a beta: run <code>npm install -g audio-cursor</code>, then <code>audio-cursor</code>.</sub></td>
   </tr>
 </table>
 

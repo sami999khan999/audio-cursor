@@ -34,6 +34,8 @@ pub struct Config {
     /// Read Markdown as prose.
     pub markdown: bool,
     pub export_dir: PathBuf,
+    /// Linux: run the background process from login on, so the hotkeys are always there.
+    pub start_at_login: bool,
     pub hotkeys: Hotkeys,
 }
 
@@ -74,6 +76,7 @@ impl Default for Config {
                 .or_else(dirs::home_dir)
                 .unwrap_or_default()
                 .join("Audio Cursor"),
+            start_at_login: false,
             hotkeys: Hotkeys::default(),
         }
     }
@@ -127,8 +130,11 @@ impl Config {
             bail!("no voice called {value}: see `audio-cursor voices`");
         }
         #[cfg(windows)]
-        if key.starts_with("hotkeys.") && !crate::select::valid_hotkey(value) {
-            bail!("a hotkey needs Ctrl, Alt, Shift or Win and a letter, digit or F-key, like Ctrl+Alt+R");
+        let valid = crate::select::valid_hotkey(value);
+        #[cfg(target_os = "linux")]
+        let valid = crate::hyprland::valid(value);
+        if key.starts_with("hotkeys.") && !valid {
+            bail!("a hotkey needs Ctrl, Alt, Shift or Super and one more key, like Ctrl+Alt+R");
         }
         let mut table = toml::Table::try_from(self)?;
         let (parent, name) = match key.split_once('.') {

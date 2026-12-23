@@ -1,6 +1,6 @@
 [package]
 name = "audio-cursor"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.91"
 description = "Select text in any app, press a key and hear it read in a natural voice"
