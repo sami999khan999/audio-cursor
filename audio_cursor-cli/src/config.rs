@@ -15,27 +15,61 @@ pub enum Mode {
     Auto,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    System,
+    Light,
+    Dark,
+}
+
+/// The colours of the terminal UI, and of the display in the app window.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Screen {
+    /// A cassette deck
+    Deck,
+    /// Old monitors
+    Green,
+    Amber,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub voice: String,
     pub speed: f32,
     pub pitch: f32,
+    /// 0 to 1, of what the system's volume lets through.
+    pub volume: f32,
+    /// Voices kept at hand in the app.
+    pub favorites: Vec<String>,
     pub mode: Mode,
     /// Automatic mode waits this long after the selection last changed.
     pub auto_delay_ms: u64,
     pub auto_min_chars: usize,
-    /// Automatic mode stays silent in these (window class, or program name on Windows).
+    /// Automatic mode stays silent in these, and on Linux no key is sent to them
+    /// (window class, or program name on Windows).
     pub ignored_apps: Vec<String>,
-    /// Windows: no key is ever sent to these programs.
+    /// No key is ever sent to these programs.
     pub games: Vec<String>,
     /// Say `===` as "strictly equals" and drop brackets.
     pub speak_code: bool,
     /// Read Markdown as prose.
     pub markdown: bool,
     pub export_dir: PathBuf,
-    /// Linux: run the background process from login on, so the hotkeys are always there.
+    /// Have the last texts again after a restart. They are kept in a file then.
+    pub remember_texts: bool,
+    /// Run the background process from login on, so the hotkeys are always there.
     pub start_at_login: bool,
+    /// A setting of 0.2 to 0.4 that is no more; a file may still have it.
+    #[serde(rename = "mini_player", skip_serializing)]
+    pub gone: Option<bool>,
+    /// The app window's.
+    pub theme: Theme,
+    pub screen: Screen,
+    /// How large the app shows the text, 1 being its own size.
+    pub text_size: f32,
     pub hotkeys: Hotkeys,
 }
 
@@ -65,6 +99,8 @@ impl Default for Config {
             voice: "en-US-JennyNeural".into(),
             speed: 1.0,
             pitch: 1.0,
+            volume: 1.0,
+            favorites: Vec::new(),
             mode: Mode::Hotkey,
             auto_delay_ms: 600,
             auto_min_chars: 12,
@@ -76,7 +112,12 @@ impl Default for Config {
                 .or_else(dirs::home_dir)
                 .unwrap_or_default()
                 .join("Audio Cursor"),
+            remember_texts: false,
             start_at_login: false,
+            gone: None,
+            theme: Theme::System,
+            screen: Screen::Deck,
+            text_size: 1.0,
             hotkeys: Hotkeys::default(),
         }
     }
@@ -86,6 +127,14 @@ pub fn path() -> PathBuf {
     match std::env::var_os("AUDIO_CURSOR_CONFIG") {
         Some(path) => path.into(),
         None => dirs::config_dir().unwrap_or_default().join("audio-cursor").join("config.toml"),
+    }
+}
+
+/// The last texts, when they are to be remembered.
+pub fn texts_path() -> PathBuf {
+    match std::env::var_os("AUDIO_CURSOR_CONFIG") {
+        Some(path) => PathBuf::from(path).with_extension("texts.json"),
+        None => dirs::data_local_dir().unwrap_or_default().join("audio-cursor").join("texts.json"),
     }
 }
 
@@ -116,6 +165,8 @@ impl Config {
         let round = |x: f32| (x * 100.0).round() / 100.0;
         self.speed = round(self.speed.clamp(0.5, 2.0));
         self.pitch = round(self.pitch.clamp(0.0, 2.0));
+        self.volume = round(self.volume.clamp(0.0, 1.0));
+        self.text_size = round(self.text_size.clamp(0.6, 2.0));
         self.auto_delay_ms = self.auto_delay_ms.clamp(100, 10_000);
         self
     }

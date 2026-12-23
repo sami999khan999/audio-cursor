@@ -144,6 +144,11 @@ pub fn focused_app() -> Option<String> {
     }
 }
 
+/// Whether the window in front is one to leave alone altogether.
+pub fn do_not_disturb(config: &Config) -> bool {
+    off_limits(&focused_app().unwrap_or_default(), config).is_some()
+}
+
 /// Why no key may be sent to the program in front, if none may.
 fn off_limits(app: &str, config: &Config) -> Option<String> {
     let bare = |name: &str| name.to_lowercase().trim_end_matches(".exe").to_string();

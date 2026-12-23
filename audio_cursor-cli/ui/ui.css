@@ -1,0 +1,171 @@
+/* ui.css: tested styles for the ui-design skill. Copy the file, then set your own look on top.
+   Change names, colours and sizes, not how it works. Your theme sets --text-muted and --backdrop (behind modals, such as #0008). */
+
+/* ================ Open and close ================ */
+
+:root {
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --tip-in: .15s;  --tip-out: .1s;
+  --pop-in: .2s;   --pop-out: .15s;
+  --box-in: .25s;  --box-out: .18s;      /* modal, toast, bar, opening section */
+  --side-in: .35s; --side-out: .25s;     /* sheet */
+}
+
+/* Dropdown, menu, popover, picker, tooltip: elements with the popover attribute.
+   place() in ui.js sets transform-origin. Set display only on :popover-open, or it never hides. */
+.pop, .tip { opacity: 0; transition: opacity, scale, translate, display allow-discrete, overlay allow-discrete;
+  transition-duration: var(--pop-out); transition-timing-function: var(--ease); }
+.pop { scale: .95; }
+.tip { translate: 0 4px; transition-duration: var(--tip-out); }
+.pop:popover-open, .tip:popover-open { opacity: 1; scale: 1; translate: 0 0; }
+.pop:popover-open { transition-duration: var(--pop-in); }
+.tip:popover-open { transition-duration: var(--tip-in); }
+@starting-style {
+  .pop:popover-open { opacity: 0; scale: .95; }
+  .tip:popover-open { opacity: 0; translate: 0 4px; }
+}
+
+/* Modal: <dialog class="modal">, showModal() and close() */
+.modal { opacity: 0; translate: 0 1rem; scale: .97; }
+.modal, .modal::backdrop { transition: opacity, translate, scale, display allow-discrete, overlay allow-discrete;
+  transition-duration: var(--box-out); transition-timing-function: var(--ease); }
+.modal::backdrop { opacity: 0; background: var(--backdrop); }
+.modal[open] { opacity: 1; translate: 0 0; scale: 1; }
+.modal[open]::backdrop { opacity: 1; }
+.modal[open], .modal[open]::backdrop { transition-duration: var(--box-in); }
+@starting-style {
+  .modal[open] { opacity: 0; translate: 0 1rem; scale: .97; }
+  .modal[open]::backdrop { opacity: 0; }
+}
+
+/* Sheet: <dialog class="sheet">, show() and close(). From the right; from the bottom on a phone.
+   A phone's sidebar is the same with --from: -100% 0. */
+.sheet { --from: 100% 0; translate: var(--from);
+  transition: translate var(--side-out) var(--ease), display var(--side-out) allow-discrete; }
+.sheet[open] { translate: 0 0; transition-duration: var(--side-in); }
+@starting-style { .sheet[open] { translate: var(--from); } }
+@media (width < 40rem) { .sheet { --from: 0 100%; } }
+
+/* Bottom bar: toggle its hidden attribute */
+.bar { display: flex; transition: opacity, translate, display allow-discrete;
+  transition-duration: var(--box-in); transition-timing-function: var(--ease); }
+.bar[hidden] { display: none; opacity: 0; translate: 0 1rem; transition-duration: var(--box-out); }
+@starting-style { .bar:not([hidden]) { opacity: 0; translate: 0 1rem; } }
+
+/* Opening section, row details, error text: <div class="fold"><div>…</div></div>, toggle .open.
+   In a table, put it inside the cell. Padding goes on an element inside the inner div, or it can't close fully. */
+.fold { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden;
+  transition: grid-template-rows, opacity, visibility;
+  transition-duration: var(--box-out); transition-timing-function: var(--ease); }
+.fold.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-duration: var(--box-in); }
+.fold > *, .item > * { min-height: 0; overflow: hidden; }
+
+/* Toast or list item: <li class="item"><div>…</div></li>. Space between them is padding on an element
+   inside the inner div, not gap, so it closes too. Add it to the page to open it; leave(el) closes and removes it. */
+.item { display: grid; grid-template-rows: 1fr; transition: grid-template-rows, opacity, translate;
+  transition-duration: var(--box-in); transition-timing-function: var(--ease); }
+.item.leaving { grid-template-rows: 0fr; opacity: 0; transition-duration: var(--box-out); }
+@starting-style { .item { grid-template-rows: 0fr; opacity: 0; } .toasts .item { translate: 0 1rem; } }
+
+/* Sidebar that collapses: icons sit in a fixed column, so they don't move */
+.sidebar { width: 15rem; overflow: hidden; transition: width var(--box-in) var(--ease); }
+.sidebar a { display: grid; grid-template-columns: 1.25rem 1fr; gap: .75rem; white-space: nowrap; }
+.sidebar .label { transition: opacity var(--box-out) var(--ease); }
+.sidebar.collapsed { width: 3.5rem; transition-duration: .2s; }
+.sidebar.collapsed .label { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pop, .tip, .modal, .bar, .item { translate: none !important; scale: none !important; }
+  .sheet { translate: none !important; opacity: 0; transition: opacity .1s, display .1s allow-discrete; }
+  .sheet[open] { opacity: 1; }
+  @starting-style { .sheet[open] { opacity: 0; } }
+  .fold, .item, .sidebar { transition-property: opacity, visibility; }
+}
+
+/* Where floating panels sit; place() sets where */
+.pop, .tip { box-sizing: border-box; position: fixed; inset: auto; margin: 0; }
+.pop { overflow: auto; }
+
+/* ================ Small touches ================ */
+
+/* Button sinks when pressed, springs back when released */
+.press { transition: scale .3s cubic-bezier(.3, .8, .2, 1.6); }
+.press:active { scale: .97; transition: scale .08s ease-out; }
+@media (prefers-reduced-motion: reduce) { .press:active { scale: none; } }
+
+/* Failed submit: shake the field once */
+@keyframes shake { 0%, 100% { translate: 0 } 25%, 75% { translate: -4px } 50% { translate: 4px } }
+@media (prefers-reduced-motion: no-preference) { .invalid { animation: shake .3s ease-in-out; } }
+
+/* Tick that draws itself: <path pathLength="1"> */
+.tick path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .2s var(--ease); }
+:checked + .tick path { stroke-dashoffset: 0; }
+
+/* ================ Edge fades: put the border on a wrapper, not on the scroller ================ */
+
+@property --start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --end   { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes edge-start { from { --start: 0px; } to { --start: 24px; } }
+@keyframes edge-end   { from { --end: 24px; } to { --end: 0px; } }
+
+.scroll-y { --bar: 16px; overflow-y: auto; }           /* --bar: the strip kept sharp for a native bar */
+.gs-scroller.scroll-y { --bar: 0px; }                  /* glass-scroll's bar is outside the scroller */
+.scroll-x { overflow-x: auto; scrollbar-width: none; }
+
+@supports (animation-timeline: scroll()) {
+  .scroll-y, .scroll-x {                               /* !important: a reduced-motion reset must not stop it */
+    animation: edge-start 1s linear both, edge-end 1s linear both !important;
+    animation-range: 0px 24px, calc(100% - 24px) 100% !important;
+  }
+  .scroll-y {
+    animation-timeline: scroll(self block) !important;
+    mask: linear-gradient(to bottom, transparent, #000 var(--start), #000 calc(100% - var(--end)), transparent)
+            left / calc(100% - var(--bar)) 100% no-repeat,
+          linear-gradient(#000 0 0) right / var(--bar) 100% no-repeat;
+  }
+  .scroll-x {
+    --toward: to right;
+    animation-timeline: scroll(self inline) !important;
+    mask: linear-gradient(var(--toward), transparent, #000 var(--start), #000 calc(100% - var(--end)), transparent);
+  }
+  .scroll-x:dir(rtl) { --toward: to left; }
+  .scroll-y.sticky-head { animation-name: none, edge-end !important; }
+}
+
+/* ================ Cut-off text ================ */
+
+@property --cut { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes cut-line  { from, to { --cut: 2.5rem; } }
+@keyframes cut-lines { from, to { --cut: 5rem; } }
+
+/* older browsers: "…" */
+.cut-line  { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cut-lines { --lines: 2; min-width: 0; overflow: hidden; overflow-wrap: anywhere;
+             display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); }
+
+/* --short: how far before the edge the last visible line ends; fitCut() in ui.js sets it.
+   The timeline runs only when text overflows, so text that fits has no fade */
+@supports (animation-timeline: scroll()) {
+  .cut-line, .cut-lines { --fade: linear-gradient(to right, #000 calc(100% - var(--short, 0px) - var(--cut)), transparent calc(100% - var(--short, 0px))); }
+  .cut-line:dir(rtl), .cut-lines:dir(rtl) { --fade: linear-gradient(to left, #000 calc(100% - var(--short, 0px) - var(--cut)), transparent calc(100% - var(--short, 0px))); }
+  .cut-line {
+    text-overflow: clip;
+    mask-image: var(--fade);
+    animation: cut-line 1s linear both !important;
+    animation-timeline: scroll(self inline) !important;
+  }
+  .cut-lines {                          /* no padding on it: the mask counts lines from the bottom */
+    display: block; -webkit-line-clamp: none;
+    max-height: calc(var(--lines) * 1lh);
+    mask: linear-gradient(#000 0 0) top / 100% calc(100% - 1lh) no-repeat,
+          var(--fade) bottom / 100% 1lh no-repeat;
+    animation: cut-lines 1s linear both !important;
+    animation-timeline: scroll(self block) !important;
+  }
+  :is(a, button):is(.cut-line, .cut-lines):focus-visible { mask: none; }
+}
+
+/* ================ Thin native scrollbars: only when glass-scroll can't be used. Class on <html> ================ */
+
+.native-bars, .native-bars * { scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--text-muted) 45%, transparent) transparent; }

@@ -1,7 +1,9 @@
-// Makes the npm packages in npm/dist: one for each system with its program in it,
+// Makes the npm packages in npm/dist: one for each system with its programs in it,
 // and `audio-cursor`, which depends on them all and installs the one that fits.
 //
-//   node npm/build.js linux-x64=target/release/audio-cursor win32-x64=…/audio-cursor.exe
+//   node npm/build.js linux-x64=target/release win32-x64=…/release
+//
+// after the =, the folder with both programs.
 const fs = require('fs');
 const path = require('path');
 
@@ -38,21 +40,22 @@ function write(folder, name, manifest, files) {
 fs.rmSync(dist, { recursive: true, force: true });
 const license = ['LICENSE', path.join(root, 'LICENSE')];
 for (const arg of process.argv.slice(2)) {
-  const [system, file] = arg.split('=');
-  if (!PACKAGES[system] || !file) throw new Error(`expected <system>=<file>, got ${arg}`);
+  const [system, folder] = arg.split('=');
+  if (!PACKAGES[system] || !folder) throw new Error(`expected <system>=<folder>, got ${arg}`);
   const [os, cpu] = system.split('-');
-  const exe = os === 'win32' ? 'audio-cursor.exe' : 'audio-cursor';
+  // The window looks for the reader beside it, and the other way round.
+  const programs = ['audio-cursor', 'audio-cursor-gui'].map(name => (os === 'win32' ? `${name}.exe` : name));
   write(`audio-cursor-${system}`, PACKAGES[system], {
-    description: `The ${system} program of audio-cursor`,
+    description: `The ${system} programs of audio-cursor`,
     os: [os],
     cpu: [cpu],
     ...(os === 'linux' ? { libc: ['glibc'] } : {}),
-    files: [exe]
-  }, [[exe, file, 0o755], license]);
+    files: programs
+  }, [...programs.map(name => [name, path.join(folder, name), 0o755]), license]);
 }
 write('audio-cursor', 'audio-cursor', {
   description: 'Select text in any app, press a key and hear it read in a natural voice',
-  keywords: ['tts', 'text-to-speech', 'read-aloud', 'selection', 'cli', 'tui', 'accessibility'],
+  keywords: ['tts', 'text-to-speech', 'read-aloud', 'selection', 'cli', 'tui', 'gui', 'accessibility'],
   bin: { 'audio-cursor': 'launcher.js' },
   files: ['launcher.js'],
   engines: { node: '>=18' },

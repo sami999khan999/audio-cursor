@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use std::sync::LazyLock;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, serde::Serialize)]
 pub struct VoiceInfo {
     pub id: String,
     pub name: String,
@@ -19,8 +19,8 @@ pub fn all() -> &'static [VoiceInfo] {
     &ALL
 }
 
-/// What people call a country's voices, where its name doesn't hold the word.
-const NICKNAMES: [(&str, &str); 8] = [
+/// What people call a country or its language, where the name doesn't hold the word.
+const NICKNAMES: [(&str, &str); 9] = [
     ("british", "united kingdom"),
     ("uk", "united kingdom"),
     ("american", "united states"),
@@ -29,6 +29,7 @@ const NICKNAMES: [(&str, &str); 8] = [
     ("irish", "ireland"),
     ("canadian", "canada"),
     ("filipino", "philippines"),
+    ("bengali", "bangla"),
 ];
 
 /// Voices whose details hold every word of `query`.

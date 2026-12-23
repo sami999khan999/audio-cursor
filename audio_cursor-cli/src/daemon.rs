@@ -4,6 +4,7 @@ use crate::config::{Config, Mode};
 use crate::engine::{Engine, State};
 use crate::export;
 use crate::ipc::{self, Reply, Request, Status};
+use crate::notify::notify;
 use crate::select::{Selection, Watcher, focused_app};
 use anyhow::{Context, Result, bail};
 use interprocess::local_socket::prelude::*;
@@ -12,11 +13,15 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "linux")]
+const AUTOMATIC_BLOCKED: &str =
+    "Hyprland keeps selections from other programs (misc:middle_click_paste is off), so only what you copy is read";
+
 /// Texts read lately are kept in memory only: they may be private.
 const RECENT: usize = 20;
 
 #[derive(Default)]
-struct Memory {
+pub struct Memory {
     config: Config,
     config_error: Option<String>,
     /// The last selection read, to tell "stop" from "read this one".
@@ -24,8 +29,12 @@ struct Memory {
     /// The last change of selection dealt with.
     change: u64,
     recent: VecDeque<String>,
-    export: Option<(usize, usize)>,
+    pub export: Option<(usize, usize)>,
+    pub export_name: String,
+    pub exported: u64,
+    pub export_problem: String,
     hotkeys: String,
+    automatic: String,
     notice: String,
     notice_id: u64,
     /// When a terminal UI last asked how things are: it shows notices itself.
@@ -50,7 +59,8 @@ pub fn run() -> Result<()> {
         })).map_err(|e| format!("{e:#}")),
         memory,
     });
-    daemon.config();
+    daemon.apply_sound();
+    daemon.restore_texts();
     // What was selected before we started is not news to automatic mode.
     #[cfg(target_os = "linux")]
     {
@@ -59,12 +69,15 @@ pub fn run() -> Result<()> {
     let automatic = daemon.clone();
     std::thread::spawn(move || automatic.follow(changes));
     #[cfg(windows)]
-    daemon.clone().start_hotkeys();
+    {
+        daemon.clone().start_hotkeys();
+        let _ = crate::autostart::set(daemon.config().start_at_login);
+    }
     #[cfg(target_os = "linux")]
     {
         daemon.settle();
         let daemon = daemon.clone();
-        crate::hyprland::on_reload(move || daemon.settle());
+        crate::hyprland::watch(move || daemon.settle());
     }
 
     for stream in listener.incoming().filter_map(Result::ok) {
@@ -74,37 +87,56 @@ pub fn run() -> Result<()> {
     Ok(())
 }
 
+/// For this user's eyes only, which on Windows a user's own folder is already.
+fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    std::fs::create_dir_all(path.parent().unwrap_or(path))?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options.open(path)?.write_all(bytes)
+}
+
+impl Memory {
+    fn note(&mut self, message: &str) {
+        self.notice = message.to_string();
+        self.notice_id += 1;
+    }
+
+    /// The app or the terminal UI is what the user is looking at.
+    pub fn is_watched(&self) -> bool {
+        self.watched.is_some_and(|at| at.elapsed() < Duration::from_secs(1))
+    }
+}
+
 /// Tell the user something, where they are looking.
 fn tell(memory: &Mutex<Memory>, message: &str) {
     let watched = {
         let mut memory = memory.lock().unwrap();
-        memory.notice = message.to_string();
-        memory.notice_id += 1;
-        memory.watched.is_some_and(|at| at.elapsed() < Duration::from_secs(1))
+        memory.note(message);
+        memory.is_watched()
     };
     if !watched {
-        notify(message);
+        let message = message.to_string();
+        std::thread::spawn(move || notify(&message));
     }
 }
 
-/// A desktop notification; on Windows, where that takes an installed app, a sound.
-pub fn notify(message: &str) {
-    #[cfg(target_os = "linux")]
-    {
-        let sent = std::process::Command::new("notify-send")
-            .args(["--app-name=Audio Cursor", "--expire-time=4000", "--", "Audio Cursor", message])
-            .stdin(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status();
-        if sent.is_err() {
-            eprintln!("audio-cursor: {message}");
-        }
-    }
-    #[cfg(windows)]
-    {
-        eprintln!("audio-cursor: {message}");
-        unsafe { windows_sys::Win32::System::Diagnostics::Debug::MessageBeep(0) };
-    }
+/// Whether nothing could be heard. No, if there is no telling.
+#[cfg(target_os = "linux")]
+fn speakers_are_off() -> bool {
+    let ask = |what| {
+        let answer = std::process::Command::new("pactl").args([what, "@DEFAULT_SINK@"]).env("LC_ALL", "C").output();
+        answer.map(|a| String::from_utf8_lossy(&a.stdout).into_owned()).unwrap_or_default()
+    };
+    is_silent(&ask("get-sink-mute"), &ask("get-sink-volume"))
+}
+
+#[cfg(target_os = "linux")]
+fn is_silent(mute: &str, volume: &str) -> bool {
+    let mut levels = volume.split_whitespace().filter_map(|word| word.strip_suffix('%')).peekable();
+    mute.contains("yes") || (levels.peek().is_some() && levels.all(|level| level == "0"))
 }
 
 impl Daemon {
@@ -132,6 +164,16 @@ impl Daemon {
     }
 
     fn handle(&self, request: Request) -> Result<Reply> {
+        let from_hotkey = matches!(request, Request::ReadSelection | Request::Toggle | Request::ToggleSelection | Request::ExportSelection);
+        let outcome = self.carry_out(request);
+        // The command shows it as a notification; this is for the terminal UI.
+        if let (true, Err(e)) = (from_hotkey, &outcome) {
+            self.memory.lock().unwrap().note(&format!("{e:#}"));
+        }
+        outcome
+    }
+
+    fn carry_out(&self, request: Request) -> Result<Reply> {
         let mut reply = Reply { ok: true, ..Reply::default() };
         match request {
             Request::Read { text, voice: None } => self.read(&text)?,
@@ -146,29 +188,63 @@ impl Daemon {
                 self.read(&text)?;
             }
             Request::ExportSelection => {
+                // Shown at once: finding out what is selected can take most of a second.
+                self.start_export()?;
                 let config = self.config();
-                reply.message = Some(self.export(self.selected(&config)?.text, config)?);
+                let text = match self.selected(&config) {
+                    Ok(selection) => selection.text,
+                    Err(e) => {
+                        self.memory.lock().unwrap().export = None;
+                        return Err(e);
+                    }
+                };
+                reply.message = Some(self.export(text, config));
             }
             Request::ExportRecent { index } => {
-                reply.message = Some(self.export(self.recent(index)?, self.config())?);
+                let text = self.recent(index)?;
+                self.start_export()?;
+                reply.message = Some(self.export(text, self.config()));
             }
             Request::Toggle => self.engine.toggle()?,
+            Request::ToggleSelection => self.toggle_selection()?,
             Request::Stop => self.engine.stop(),
             Request::Next => self.engine.skip(1)?,
             Request::Previous => self.engine.skip(-1)?,
+            Request::Seek { at } => self.engine.seek(at)?,
+            Request::Forget { index } => {
+                {
+                    let recent = &mut self.memory.lock().unwrap().recent;
+                    match index {
+                        Some(index) => drop(recent.remove(index)),
+                        None => recent.clear(),
+                    }
+                }
+                self.keep_texts();
+            }
             Request::Reload => {
-                let config = self.config();
+                let config = self.apply_sound();
+                self.keep_texts();
                 self.engine.set_voice(config.voice())?;
                 #[cfg(windows)]
-                hotkeys::reload();
+                {
+                    hotkeys::reload();
+                    if let Err(e) = crate::autostart::set(config.start_at_login) {
+                        tell(&self.memory, &format!("Starting at login could not be changed: {e:#}"));
+                    }
+                }
                 #[cfg(target_os = "linux")]
                 self.settle();
             }
-            Request::Status { text_id } => reply.status = Some(self.status(text_id)),
+            Request::Status { text_id, unseen } => reply.status = Some(self.status(text_id, unseen)),
             Request::Quit => {
                 self.engine.stop();
                 #[cfg(target_os = "linux")]
-                let _ = crate::hyprland::clear();
+                {
+                    let _ = crate::hyprland::clear();
+                    if let Ok(watcher) = self.watcher() {
+                        watcher.leave();
+                    }
+                }
                 // After the answer has gone out
                 std::thread::spawn(|| {
                     std::thread::sleep(Duration::from_millis(50));
@@ -192,7 +268,12 @@ impl Daemon {
                 Err(e) => format!("The hotkeys could not be set: {e:#}"),
             }
         };
-        self.memory.lock().unwrap().hotkeys = problem;
+        let blocked = config.mode == Mode::Auto && crate::hyprland::running() && crate::hyprland::blocks_selections();
+        {
+            let mut memory = self.memory.lock().unwrap();
+            memory.hotkeys = problem;
+            memory.automatic = if blocked { AUTOMATIC_BLOCKED.into() } else { String::new() };
+        }
         if let Err(e) = crate::autostart::set(config.start_at_login) {
             tell(&self.memory, &format!("Starting at login could not be changed: {e:#}"));
         }
@@ -205,7 +286,38 @@ impl Daemon {
         memory.recent.retain(|t| t != text);
         memory.recent.push_front(text.to_string());
         memory.recent.truncate(RECENT);
+        drop(memory);
+        self.keep_texts();
         Ok(())
+    }
+
+    fn apply_sound(&self) -> Config {
+        let config = self.config();
+        crate::engine::set_volume(config.volume);
+        config
+    }
+
+    fn restore_texts(&self) {
+        let mut memory = self.memory.lock().unwrap();
+        if memory.config.remember_texts
+            && let Ok(file) = std::fs::read(crate::config::texts_path())
+        {
+            memory.recent = serde_json::from_slice(&file).unwrap_or_default();
+        }
+    }
+
+    /// Write the last texts down if they are to be remembered, or else see that they are not.
+    fn keep_texts(&self) {
+        let memory = self.memory.lock().unwrap();
+        let path = crate::config::texts_path();
+        if !memory.config.remember_texts || memory.recent.is_empty() {
+            let _ = std::fs::remove_file(path);
+            return;
+        }
+        if let Err(e) = write_private(&path, &serde_json::to_vec(&memory.recent).unwrap_or_default()) {
+            drop(memory);
+            tell(&self.memory, &format!("The last texts could not be kept: {e}"));
+        }
     }
 
     fn recent(&self, index: usize) -> Result<String> {
@@ -216,12 +328,8 @@ impl Daemon {
         self.watcher.as_ref().map_err(|e| anyhow::anyhow!("{e}"))
     }
 
-    #[allow(unused_variables)]
     fn selected(&self, config: &Config) -> Result<Selection> {
-        #[cfg(windows)]
-        return self.watcher()?.selected(config);
-        #[cfg(not(windows))]
-        self.watcher()?.latest()
+        self.watcher()?.selected(config)
     }
 
     fn read_selection(&self) -> Result<()> {
@@ -243,7 +351,41 @@ impl Daemon {
             self.engine.stop();
             return Ok(());
         }
-        self.read(&selection.text)
+        self.read_aloud(&selection.text)
+    }
+
+    /// Pauses or resumes right away, as finding out what is selected can take most of a
+    /// second, and then moves on to the selection if it is a new one.
+    fn toggle_selection(&self) -> Result<()> {
+        let idle = self.engine.state() == State::Idle;
+        if !idle {
+            self.engine.toggle()?;
+        }
+        let selection = match self.selected(&self.config()) {
+            Ok(selection) => selection,
+            Err(_) if !idle => return Ok(()),
+            Err(e) => return self.engine.toggle().map_err(|_| e),
+        };
+        {
+            let mut memory = self.memory.lock().unwrap();
+            let known = memory.selection == selection.text || memory.recent.front() == Some(&selection.text);
+            if known && !idle {
+                return Ok(());
+            }
+            memory.change = selection.change;
+            memory.selection = selection.text.clone();
+        }
+        self.read_aloud(&selection.text)
+    }
+
+    /// Read, and say so if it can't be heard.
+    fn read_aloud(&self, text: &str) -> Result<()> {
+        self.read(text)?;
+        #[cfg(target_os = "linux")]
+        if speakers_are_off() {
+            tell(&self.memory, "Reading, but your sound is muted or turned all the way down");
+        }
+        Ok(())
     }
 
     /// Automatic mode: read each new selection once it has settled.
@@ -284,37 +426,53 @@ impl Daemon {
         }
     }
 
-    /// Start saving `text`; says where it will be.
-    fn export(&self, text: String, config: Config) -> Result<String> {
-        let path = export::name_for(&text, &config.export_dir);
-        {
-            let mut memory = self.memory.lock().unwrap();
-            if memory.export.is_some() {
-                bail!("another export is still running");
-            }
-            memory.export = Some((0, 0));
+    /// One at a time
+    fn start_export(&self) -> Result<()> {
+        let mut memory = self.memory.lock().unwrap();
+        if memory.export.is_some() {
+            bail!("another MP3 is still being saved");
         }
+        memory.export = Some((0, 0));
+        memory.export_name.clear();
+        drop(memory);
+        let memory = self.memory.clone();
+        std::thread::spawn(move || crate::notify::saving(&memory));
+        Ok(())
+    }
+
+    /// Save `text`, after `start_export`; says where it will be.
+    fn export(&self, text: String, config: Config) -> String {
+        let path = export::name_for(&text, &config.export_dir);
+        self.memory.lock().unwrap().export_name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let message = format!("Saving {}", path.display());
         let memory = self.memory.clone();
         std::thread::spawn(move || {
             let result = export::export(&text, &config, &path, &|done, total| {
                 memory.lock().unwrap().export = Some((done, total));
             });
-            memory.lock().unwrap().export = None;
-            match result {
-                Ok(outcome) => tell(&memory, &outcome.describe()),
-                Err(e) => tell(&memory, &format!("The MP3 could not be saved: {e:#}")),
-            }
+            let (message, problem) = match result {
+                Ok(outcome) if outcome.skipped.is_empty() => (outcome.describe(), String::new()),
+                Ok(outcome) => (
+                    outcome.describe(),
+                    format!("{} of {} parts could not be spoken and are missing", outcome.skipped.len(), outcome.parts),
+                ),
+                Err(e) => (format!("The MP3 could not be saved: {e:#}"), format!("{e:#}")),
+            };
+            let mut memory = memory.lock().unwrap();
+            memory.export = None;
+            memory.exported += 1;
+            memory.export_problem = problem;
+            memory.note(&message);
         });
-        Ok(message)
+        message
     }
 
-    fn status(&self, text_id: u64) -> Status {
+    fn status(&self, text_id: u64, unseen: bool) -> Status {
         let now = self.engine.snapshot();
         let text = (now.text_id != text_id).then(|| self.engine.text());
         let mut memory = self.memory.lock().unwrap();
-        // Only the terminal UI asks with a text it knows, over and over.
-        if text_id != 0 {
+        // Only what shows the text asks with one it knows, over and over.
+        if text_id != 0 && !unseen {
             memory.watched = Some(Instant::now());
         }
         Status {
@@ -335,7 +493,12 @@ impl Daemon {
             notice: memory.notice.clone(),
             notice_id: memory.notice_id,
             export: memory.export,
+            export_name: memory.export_name.clone(),
+            exported: memory.exported,
+            export_problem: memory.export_problem.clone(),
             hotkeys: memory.hotkeys.clone(),
+            automatic: memory.automatic.clone(),
+            recent_lengths: memory.recent.iter().map(|t| t.chars().count()).collect(),
             recent: memory
                 .recent
                 .iter()
@@ -354,12 +517,18 @@ impl Daemon {
                     &hotkeys,
                     |thread, taken| {
                         hotkeys::started(thread);
-                        if !taken.is_empty() {
-                            tell(&daemon.memory, &format!("Not free to use as a hotkey: {}", taken.join(", ")));
+                        let problem = if taken.is_empty() {
+                            String::new()
+                        } else {
+                            format!("Taken by another program, so choose another hotkey: {}", taken.join(", "))
+                        };
+                        let new = std::mem::replace(&mut daemon.memory.lock().unwrap().hotkeys, problem.clone()) != problem;
+                        if new && !problem.is_empty() {
+                            tell(&daemon.memory, &problem);
                         }
                     },
                     |pressed| {
-                        let request = [Request::ReadSelection, Request::Toggle, Request::ExportSelection][pressed].clone();
+                        let request = [Request::ReadSelection, Request::ToggleSelection, Request::ExportSelection][pressed].clone();
                         if let Err(e) = daemon.handle(request) {
                             tell(&daemon.memory, &format!("{e:#}"));
                         }
@@ -384,5 +553,18 @@ mod hotkeys {
 
     pub fn reload() {
         unsafe { PostThreadMessageW(THREAD.load(Ordering::SeqCst), WM_QUIT, 0, 0) };
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::is_silent;
+
+    #[test]
+    fn notices_silence() {
+        assert!(is_silent("Mute: yes", "Volume: front-left: 32768 /  50% / -18.06 dB"));
+        assert!(is_silent("Mute: no", "Volume: front-left: 0 /   0% / -inf dB,   front-right: 0 /   0% / -inf dB"));
+        assert!(!is_silent("Mute: no", "Volume: front-left: 0 /   0% / -inf dB,   front-right: 9 /   5% / -9 dB"));
+        assert!(!is_silent("", ""));
     }
 }

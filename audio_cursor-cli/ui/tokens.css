@@ -1,0 +1,94 @@
+/* The colours, type and sizes of the deck. The dark ones are those of the terminal UI (src/tui/look.rs). */
+:root {
+  /* Michroma is the lettering on the machine, Plex Sans what is read, Plex Mono every number. */
+  --ff: 'IBM Plex Sans', system-ui, sans-serif;
+  --ff-plate: 'Michroma', 'IBM Plex Sans', system-ui, sans-serif;
+  --ff-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --t-body: 400 0.875rem/1.5 var(--ff);
+  --t-strong: 600 0.875rem/1.5 var(--ff);
+  --t-meta: 400 0.75rem/1.5 var(--ff-mono);
+  --t-plate: 400 0.625rem/1.5 var(--ff-plate);
+  --t-name: 400 0.75rem/1.5 var(--ff-plate);
+  --t-page: 400 1.125rem/1.35 var(--ff-plate);
+
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.25rem; --s-6: 1.5rem; --s-8: 2rem;
+  --r: 3px;       /* keys, fields */
+  --r-box: 6px;   /* frames, cassettes */
+  --key-h: 2.125rem;
+  --dur: 0.16s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Silver hi-fi in daylight */
+  --back: #ddd5c6;
+  --panel: #e9e2d5;
+  --raised: #f5f0e6;
+  --sunk: #cdc4b3;
+  --line: #a89c88;
+  --line-soft: #c4b9a6;
+  --text: #251d15;
+  --text-muted: #5f5242;
+  --accent: #e2611a;
+  --accent-text: #a33c05;
+  --on-accent: #1d0d02;
+  --second: #1d7f70;
+  --third: #d9a114;
+  --good: #4f7a12;
+  --bad: #b32a18;
+  --key: #f5f0e6;
+  --key-hover: #fffbf2;
+  --key-edge: #a3967f;
+  --light: #ffffff;
+  --focus: #1d7f70;
+  --cast: 0 1px 2px #251d1526, 0 6px 16px #251d151f;
+  --backdrop: #251d1566;
+
+  /* The display is glass with a light behind it: the same by day. */
+  --glass: #120e0a;
+  --glass-line: #372b20;
+  --glass-dim: #a08d74;
+  --glass-text: #f6e8cc;
+  --glow: #ff8b3d;
+  --unlit: #2b2119;
+  --led: #a3c94a;
+  --led-warn: #f5c344;
+  --led-bad: #f0604a;
+
+  /* And so is a cassette. */
+  --shell: #2c241d;
+  --shell-edge: #54463a;
+  --paper: #dcc9a4;
+  --ink: #251d15;
+  --tape: #6b4a35;
+  --hub: #f6e8cc;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --back: #17130f;
+  --panel: #1f1914;
+  --raised: #2a221a;
+  --sunk: #100c09;
+  --line: #55463a;
+  --line-soft: #3a2f26;
+  --text: #f6e8cc;
+  --text-muted: #b5a184;
+  --accent: #ff8b3d;
+  --accent-text: #ff9d5b;
+  --on-accent: #1d0d02;
+  --second: #54bdaa;
+  --third: #f5c344;
+  --good: #a3c94a;
+  --bad: #f57b67;
+  --key: #41352b;
+  --key-hover: #4d3f33;
+  --key-edge: #0b0806;
+  --light: #6b5a4a;
+  --focus: #54bdaa;
+  --cast: 0 2px 4px #00000059, 0 10px 28px #00000073;
+  --backdrop: #0a0705b3;
+  color-scheme: dark;
+}
+
+/* Old monitors, for the display */
+:root[data-screen='green'] { --glass: #07110b; --glass-line: #173a27; --glass-dim: #4c9c6a; --glass-text: #c2ffd4; --glow: #5dff94; --unlit: #10281a; --led: #5dff94; --led-warn: #c9ff7a; --led-bad: #ffd05a; }
+:root[data-screen='amber'] { --glass: #140c03; --glass-line: #402b0c; --glass-dim: #a87732; --glass-text: #ffe0a8; --glow: #ffb21a; --unlit: #2d1c07; --led: #ffc94d; --led-warn: #ffe38a; --led-bad: #ff7d4a; }

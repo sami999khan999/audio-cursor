@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en" class="native-bars">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio Cursor</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="parts.css">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="machine">
+  <header class="top">
+    <div class="brand plate"><span class="stripes" aria-hidden="true"></span><span>Audio Cursor</span></div>
+    <nav class="tabs" aria-label="Pages">
+      <a href="#now">Now</a><a href="#voices">Voices</a><a href="#library">Library</a><a href="#settings">Settings</a>
+    </nav>
+    <span class="state plate"><i class="lamp"></i><span id="state" role="status">Connecting</span></span>
+  </header>
+
+  <main>
+    <section id="now" class="page" hidden aria-label="Now">
+      <div id="compose" class="scroll-y grow">
+        <div class="home">
+          <h1>What should I read?</h1>
+          <form id="composer" class="composer">
+            <textarea id="draft" rows="5" placeholder="Paste or type a text, or drop a file here" aria-label="Text to read" spellcheck="false"></textarea>
+            <div class="composer-foot">
+              <button id="pick" class="key" type="button">Open a file</button>
+              <span id="draft-count" class="meta" role="status"></span>
+              <button id="read" class="key main" type="submit" disabled><i data-icon="play" data-size="13"></i>Read it</button>
+            </div>
+            <input id="file" type="file" accept="text/*,.md,.txt,.csv,.json,.log,.tex,.srt" hidden>
+          </form>
+          <p id="keys-problem" class="notice" hidden></p>
+          <div class="home-more">
+            <section class="frame"><h2 class="title">In any other app</h2><dl id="keys" class="hotkeys"></dl></section>
+            <section id="again" class="frame" hidden><h2 class="title">Listen again</h2><div id="again-list" class="shelf"></div></section>
+          </div>
+        </div>
+      </div>
+      <div id="reader" class="reader" hidden>
+        <header class="bar-top">
+          <span id="about" class="meta"></span>
+          <button class="bare" data-size="-1" aria-label="Smaller text" data-tip="Smaller text"><i data-icon="smaller"></i></button>
+          <button class="bare" data-size="1" aria-label="Larger text" data-tip="Larger text"><i data-icon="bigger"></i></button>
+          <button id="copy" class="bare" aria-label="Copy the text" data-tip="Copy the text"><i data-icon="copy" data-size="16"></i></button>
+          <button id="new" class="key">New text</button>
+        </header>
+        <div class="reading-box">
+          <div id="text" class="reading scroll-y" tabindex="0" aria-label="The text being read. Click a word to go on from there">
+            <div class="reading-inner"><span id="marker" aria-hidden="true"></span><div id="lines"></div></div>
+          </div>
+          <button id="back" class="key main back" type="button" hidden></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="voices" class="page" hidden aria-label="Voices">
+      <header class="bar-top">
+        <label class="field search"><i data-icon="search" data-size="16"></i>
+          <input id="voice-search" type="search" placeholder="Search a name, country or accent" aria-label="Search voices" autocomplete="off" spellcheck="false">
+          <button class="bare clear" type="button" aria-label="Clear the search" hidden><i data-icon="close" data-size="14"></i></button></label>
+        <div id="voice-gender" class="keys-row" role="group" aria-label="Voice type"></div>
+      </header>
+      <div class="rack">
+        <section class="frame languages"><h2 class="title">Language</h2><div id="languages" class="scroll-y fill"></div></section>
+        <section class="frame"><h2 class="title" id="voice-title"></h2><div class="scroll-y fill"><div id="voice-list" class="shelf"></div></div></section>
+        <section class="frame card" id="voice-card" aria-label="Your voice"><h2 class="title">Your voice</h2>
+          <div class="scroll-y fill"><div class="card-in">
+            <div id="card-tape"></div>
+            <dl id="card-about" class="facts"></dl>
+            <div class="tune" id="tune"></div>
+            <div class="card-keys"><button class="key" id="card-hear"><i data-icon="play" data-size="13"></i>Hear it</button>
+            <button class="key" id="card-star"><i data-icon="star" data-size="14"></i>Favourite</button></div>
+          </div></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="library" class="page" hidden aria-label="Library">
+      <header class="bar-top">
+        <div id="library-tab" class="keys-row" role="group" aria-label="What to show"></div>
+        <span class="grow"></span>
+        <button id="forget" class="key"></button>
+        <button id="folder" class="key"><i data-icon="folder" data-size="14"></i>Open the folder</button>
+      </header>
+      <div class="one-pane"><section class="frame"><h2 class="title" id="library-title"></h2><div class="scroll-y fill"><div id="library-list" class="shelf"></div></div></section></div>
+    </section>
+
+    <section id="settings" class="page" hidden aria-label="Settings">
+      <div class="scroll-y grow"><div id="settings-list" class="columns"></div><p id="version" class="meta version"></p></div>
+    </section>
+
+    <section id="lost" class="page" hidden aria-label="Not running">
+      <div class="empty">
+        <h1>Audio Cursor isn’t running</h1>
+        <p id="lost-why">The part that reads aloud has stopped, so the hotkeys don’t work either.</p>
+        <button id="start" class="key main" type="button">Start it</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="deck" id="player" aria-label="Player">
+    <div class="bay">
+      <button id="voice-now" class="tape-slot" type="button" data-tip="Change the voice"></button>
+      <div class="glass time"><span class="glass-title">Time left</span><svg id="clock" class="clock" role="img"></svg>
+        <span class="glass-foot"><i class="lamp"></i><span id="glass-state"></span><span id="done"></span></span></div>
+      <div class="glass"><span class="glass-title">Level</span><div id="meter" class="meter" aria-hidden="true"></div></div>
+    </div>
+    <span class="slider seek"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Place in the text" disabled></span>
+    <div class="controls">
+      <div class="keys-row transport">
+        <button class="key square" data-do="previous" aria-label="Previous sentence" data-tip="Previous sentence"><i data-icon="rewind" data-size="17"></i></button>
+        <button class="key wide" id="toggle" data-do="toggle" aria-label="Play"></button>
+        <button class="key square" data-do="next" aria-label="Next sentence" data-tip="Next sentence"><i data-icon="forward" data-size="17"></i></button>
+        <button class="key square" data-do="stop" aria-label="Stop" data-tip="Stop"><i data-icon="stop" data-size="14"></i></button>
+        <button id="save" class="key rec" type="button" aria-label="Save as MP3"><i class="lamp"></i><span class="save-text">Save MP3</span></button>
+      </div>
+      <div class="sound">
+        <button id="mute" class="plate label"></button>
+        <span class="slider"><input id="volume" type="range" min="0" max="1" step="0.05" aria-label="Volume"></span><output id="volume-now" class="number"></output>
+        <span class="plate label" aria-hidden="true">Speed</span>
+        <span class="slider"><input id="speed" type="range" min="0.5" max="2" step="0.05" aria-label="Speed"></span><output id="speed-now" class="number"></output>
+      </div>
+    </div>
+  </footer>
+</div>
+<div id="drop" class="drop" aria-hidden="true"><b class="plate">Drop it to read it</b></div>
+<ul class="toasts" id="toasts"></ul>
+<div id="tip" class="tip" popover="manual" role="tooltip"></div>
+</body>
+</html>

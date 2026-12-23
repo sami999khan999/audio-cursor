@@ -65,6 +65,8 @@ fn timestamp() -> String {
     httpdate::fmt_http_date(SystemTime::now())
 }
 
+const NO_VOICE: &str = "the voice service gave no speech: this voice may be down right now, so try another";
+
 impl Session {
     pub fn open() -> Result<Self> {
         match Self::handshake() {
@@ -175,10 +177,12 @@ impl Session {
                     if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) =>
                 {
                     if last_heard.elapsed() > SILENCE_TIMEOUT {
-                        bail!("the voice service stopped answering");
+                        bail!(if audio { "the voice service stopped answering" } else { NO_VOICE });
                     }
                     continue;
                 }
+                // It takes any request, and hangs up on those for a voice that is down.
+                Err(_) if !audio => bail!(NO_VOICE),
                 Err(e) => return Err(e.into()),
             };
             last_heard = Instant::now();
@@ -198,7 +202,7 @@ impl Session {
                         words(body).into_iter().for_each(&mut *on_event);
                     }
                 }
-                Message::Close(_) => bail!("the voice service hung up"),
+                Message::Close(_) => bail!(if audio { "the voice service hung up" } else { NO_VOICE }),
                 _ => {}
             }
         }

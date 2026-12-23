@@ -1,0 +1,81 @@
+/* The parts every page is made of. Values come from tokens.css; what opens and closes from ui.css. */
+*, *::before, *::after { box-sizing: border-box; }
+html { height: 100%; font-size: 16px; }
+body { height: 100%; margin: 0; background: var(--back); font: var(--t-body); color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; cursor: default; user-select: none; }
+h1, h2, p, dl, dd, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+[hidden] { display: none !important; }
+button, input, output, textarea { font: inherit; color: inherit; }
+button { padding: 0; border: 0; background: none; text-align: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+svg { flex: none; display: block; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.meta { font: var(--t-meta); color: var(--text-muted); }
+.plate { font: var(--t-plate); letter-spacing: 0.06em; text-transform: uppercase; }
+.grow { flex: 1; min-width: 0; min-height: 0; }
+
+/* A key: it stands up from the machine, and stays down while it is on. */
+.key {
+  --up: 3px;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); flex: none;
+  height: var(--key-h); padding: 0 var(--s-3); border-radius: var(--r); margin-bottom: 3px;
+  background: var(--key); box-shadow: inset 0 1px 0 var(--light), 0 var(--up) 0 var(--key-edge);
+  font: var(--t-plate); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+  transition: background-color var(--dur), translate 0.07s, box-shadow 0.07s, color var(--dur);
+}
+.key.square { width: var(--key-h); padding: 0; }
+.key:is(:active:not(:disabled), [aria-pressed='true'], [data-down]) { --up: 1px; translate: 0 2px; }
+.key:is([aria-pressed='true'], [data-down], .main) { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 1px 0 #ffffff59, 0 var(--up) 0 color-mix(in srgb, var(--accent) 45%, #1d0d02); }
+.key:disabled { color: color-mix(in srgb, var(--text-muted) 65%, transparent); }
+.key.main:disabled { background: var(--key); box-shadow: inset 0 1px 0 var(--light), 0 var(--up) 0 var(--key-edge); }
+@media (hover: hover) {
+  .key:not(:disabled, [aria-pressed='true'], [data-down], .main):hover { background: var(--key-hover); }
+  .key:is(.main, [data-down]):not(:disabled):hover { background: color-mix(in srgb, var(--accent) 88%, #fff); }
+}
+.keys-row { display: flex; gap: 5px; }
+
+/* A small one without a key of its own */
+.bare { display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: var(--r); color: var(--text-muted); transition: color var(--dur), background-color var(--dur); }
+.bare[aria-pressed='true'] { color: var(--accent-text); }
+.bare[aria-pressed='true'] svg { fill: currentColor; }
+@media (hover: hover) { .bare:hover { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); } }
+
+/* A frame with its name let into the edge */
+.frame { position: relative; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-box); }
+.frame > .title { position: absolute; z-index: 1; top: 0; left: var(--s-3); max-width: calc(100% - 2rem); padding: 0 var(--s-2); translate: 0 -50%; background: var(--back); color: var(--accent-text); font: var(--t-plate); letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* A fader: a slot, and a grip with a line on it */
+.slider { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; height: 1.5rem; --pct: 0%; --fill: var(--accent); }
+.slider::before { content: ''; position: absolute; inset: calc(50% - 2px) 0; border-radius: 2px; background: linear-gradient(to right, var(--fill) var(--pct), transparent 0) no-repeat, var(--sunk); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 60%, transparent); }
+.slider input { -webkit-appearance: none; appearance: none; position: relative; width: 100%; height: 100%; margin: 0; background: none; cursor: pointer; outline: none; }
+.slider input::-webkit-slider-runnable-track { background: none; }
+.slider input::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 11px; height: 20px; border: 0; border-radius: 2px;
+  background: linear-gradient(var(--fill), var(--fill)) center / 2px 12px no-repeat, var(--raised);
+  box-shadow: 0 0 0 1px var(--key-edge), inset 0 1px 0 var(--light), 0 2px 4px #0006;
+}
+.slider input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--focus); outline-offset: 2px; }
+.slider input:disabled { cursor: default; }
+.slider input:disabled::-webkit-slider-thumb { background: var(--panel); }
+
+/* A field, sunk into the machine */
+.field { display: flex; align-items: center; gap: var(--s-2); min-width: 0; min-height: 2.125rem; padding: 0 var(--s-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--sunk); cursor: text; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.field input { flex: 1; width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: none; user-select: text; }
+.field input::-webkit-search-cancel-button { display: none; }
+.field ::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
+.field.bad { border-color: var(--bad); }
+.unit { font: var(--t-meta); color: var(--text-muted); }
+
+/* The keys of a keyboard */
+kbd { display: inline-block; min-width: 1.5rem; padding: 0 var(--s-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: var(--r); background: var(--raised); font: 400 0.75rem/1.375rem var(--ff-mono); text-align: center; }
+
+.lamp { --lamp: var(--unlit); flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0 2px var(--glass), 0 0 8px color-mix(in srgb, var(--lamp) 70%, transparent); }
+
+.progress { height: 6px; background: var(--unlit); overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--glow); transform-origin: left; scale: var(--done, 0) 1; transition: scale 0.4s var(--ease-out); }
+/* No telling how far it is */
+[data-step='wait'] .progress span { scale: 0.35 1; animation: to-and-fro 1.1s ease-in-out infinite alternate; }
+@keyframes to-and-fro { from { translate: 0; } to { translate: 65%; } }
+
+@media (prefers-reduced-motion: reduce) { .key { transition: none; } }

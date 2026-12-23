@@ -24,22 +24,34 @@ jobs:
       matrix:
         include:
           # The oldest Ubuntu there is, so the program runs on older systems too.
-          - { system: linux-x64, runner: ubuntu-22.04, exe: audio-cursor }
-          - { system: linux-arm64, runner: ubuntu-22.04-arm, exe: audio-cursor }
-          - { system: win32-x64, runner: windows-latest, exe: audio-cursor.exe }
+          - { system: linux-x64, runner: ubuntu-22.04, exe: '' }
+          - { system: linux-arm64, runner: ubuntu-22.04-arm, exe: '' }
+          - { system: win32-x64, runner: windows-latest, exe: .exe }
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libwebkit2gtk-4.1-dev pkg-config
       - run: rustup toolchain install stable --profile minimal && rustup default stable
-      - run: cargo test --locked
-      - run: cargo build --release --locked
-      - run: ./target/release/${{ matrix.exe }} --version
+      - run: cargo test --locked --all-features
+      - run: cargo build --release --locked --all-features
+      - run: ./target/release/audio-cursor${{ matrix.exe }} --version
+      # The real thing: a selection in Notepad, the hotkeys, the app window.
+      - if: runner.os == 'Windows'
+        run: ./tests/windows.ps1
+        shell: pwsh
+        timeout-minutes: 5
+      - if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-screenshots
+          path: audio_cursor-cli/target/windows-test/*.png
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.system }}
-          path: audio_cursor-cli/target/release/${{ matrix.exe }}
+          path: |
+            audio_cursor-cli/target/release/audio-cursor${{ matrix.exe }}
+            audio_cursor-cli/target/release/audio-cursor-gui${{ matrix.exe }}
           if-no-files-found: error
 
   publish:
@@ -61,9 +73,9 @@ jobs:
         run: grep -qx "version = \"${GITHUB_REF_NAME#desktop-v}\"" Cargo.toml
       - run: >
           node npm/build.js
-          linux-x64=built/linux-x64/audio-cursor
-          linux-arm64=built/linux-arm64/audio-cursor
-          win32-x64=built/win32-x64/audio-cursor.exe
+          linux-x64=built/linux-x64
+          linux-arm64=built/linux-arm64
+          win32-x64=built/win32-x64
       # The main package goes last: it needs the others to be there.
       - name: Publish to npm
         env:
@@ -79,7 +91,7 @@ jobs:
         run: |
           mkdir files
           for system in linux-x64 linux-arm64; do
-            tar -czf "files/audio-cursor-$system.tar.gz" -C "npm/dist/audio-cursor-$system" audio-cursor LICENSE
+            tar -czf "files/audio-cursor-$system.tar.gz" -C "npm/dist/audio-cursor-$system" audio-cursor audio-cursor-gui LICENSE
           done
-          (cd npm/dist/audio-cursor-win32-x64 && zip -q ../../../files/audio-cursor-win32-x64.zip audio-cursor.exe LICENSE)
+          (cd npm/dist/audio-cursor-win32-x64 && zip -q ../../../files/audio-cursor-win32-x64.zip audio-cursor.exe audio-cursor-gui.exe LICENSE)
           gh release create "$GITHUB_REF_NAME" files/* --title "Audio Cursor desktop ${GITHUB_REF_NAME#desktop-v}" --generate-notes

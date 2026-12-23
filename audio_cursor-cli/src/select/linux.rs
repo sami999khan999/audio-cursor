@@ -1,7 +1,8 @@
-//! Linux: every app publishes its selection, so nothing has to be copied and no
-//! key is ever pressed for the user.
+//! Linux: apps publish their selection, so mostly nothing has to be copied. On
+//! Hyprland those that don't are asked to copy it (see `copy`).
 
-use super::{OnChange, Selection, wayland, x11};
+use super::{OnChange, Selection, copy, wayland, x11};
+use crate::config::Config;
 use anyhow::{Context, Result};
 use std::sync::Arc;
 
@@ -23,6 +24,21 @@ impl Watcher {
         }
     }
 
+    /// What is selected in the focused app, for a hotkey.
+    pub fn selected(&self, config: &Config) -> Result<Selection> {
+        match self {
+            Self::Wayland(watcher) if crate::hyprland::running() => copy::selected(watcher, config),
+            _ => self.latest(),
+        }
+    }
+
+    /// Keep what we put back on the clipboard there after we are gone.
+    pub fn leave(&self) {
+        if let Self::Wayland(watcher) = self {
+            watcher.hand_over();
+        }
+    }
+
     pub fn latest(&self) -> Result<Selection> {
         match self {
             Self::Wayland(watcher) => watcher.latest(),
@@ -31,13 +47,13 @@ impl Watcher {
     }
 }
 
+pub use super::copy::do_not_disturb;
+
 /// The class of the focused window, where the system tells.
 pub fn focused_app() -> Option<String> {
     hyprland().or_else(x11::focused_app)
 }
 
-fn hyprland()-> Option<String> {
-    let answer = crate::hyprland::ask("j/activewindow").ok()?;
-    let window: serde_json::Value = serde_json::from_str(&answer).ok()?;
-    Some(window["class"].as_str()?.to_string())
+fn hyprland() -> Option<String> {
+    Some(crate::hyprland::active_window().ok()??.class)
 }

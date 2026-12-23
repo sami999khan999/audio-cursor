@@ -11,6 +11,7 @@ use anyhow::{Context, Result};
 use rodio::{ChannelCount, DeviceSinkBuilder, MixerDeviceSink, SampleRate, Source};
 use std::collections::VecDeque;
 use std::ops::Range;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
@@ -24,6 +25,14 @@ const RETRY_PAUSES: [u64; 3] = [250, 800, 2000];
 /// Samples handed to the device at a time, and so how finely position is known.
 const BLOCK: usize = 240;
 const LEVELS: usize = 100;
+
+/// What each sample is multiplied by, as the bits of an f32.
+static GAIN: AtomicU32 = AtomicU32::new(0x3F80_0000);
+
+/// 0 to 1. The ear hears the square of it as even steps.
+pub fn set_volume(volume: f32) {
+    GAIN.store((volume * volume).to_bits(), Ordering::Relaxed);
+}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum State {
@@ -99,7 +108,8 @@ impl Iterator for Feed {
                 self.silence = BLOCK;
             }
         }
-        Some(self.block.pop_front().map_or(0.0, |s| s as f32 / 32768.0))
+        let gain = f32::from_bits(GAIN.load(Ordering::Relaxed));
+        Some(self.block.pop_front().map_or(0.0, |s| s as f32 / 32768.0 * gain))
     }
 }
 
@@ -175,6 +185,12 @@ impl Reading {
         }
         let sentences = chunk::sentence_starts(&spoken);
         Self { text: spoken, pieces, sentences }
+    }
+
+    /// The start of the word that byte `at` is in.
+    fn word_at(&self, at: usize) -> usize {
+        let at = (0..=at.min(self.text.len())).rev().find(|&i| self.text.is_char_boundary(i)).unwrap_or(0);
+        self.text[..at].char_indices().rev().find(|(_, c)| c.is_whitespace()).map_or(0, |(i, c)| i + c.len_utf8())
     }
 
     /// What is left to say from `from` on.
@@ -383,6 +399,20 @@ impl Engine {
         }
     }
 
+    /// Read on from the word at byte `at`, also when the reading was over.
+    pub fn seek(self: &Arc<Self>, at: usize) -> Result<()> {
+        let from = {
+            let inner = self.inner();
+            anyhow::ensure!(!inner.reading.pieces.is_empty(), "nothing has been read yet");
+            inner.reading.word_at(at)
+        };
+        if self.inner().reading.from(from).is_empty() {
+            self.stop();
+            return Ok(());
+        }
+        self.start(from)
+    }
+
     /// Use a new voice, from the word being said if something is.
     pub fn set_voice(self: &Arc<Self>, voice: Voice) -> Result<()> {
         let (state, at) = {
@@ -535,6 +565,8 @@ mod tests {
         assert_eq!(reading.text, "One two. Three four.\nFive.");
         assert_eq!(reading.from(9), vec![9..26]);
         assert!(reading.from(25).is_empty());
+        assert_eq!([0, 3, 4, 6, 999].map(|at| reading.word_at(at)), [0, 0, 4, 4, 21]);
+        assert_eq!(Reading::new("আমার সোনার", &config).word_at(17), 13);
     }
 
     #[test]

@@ -8,7 +8,8 @@ use anyhow::{Context, Result, bail};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 /// Starts the description of every hotkey of ours, to know it by.
 const MARK: &str = "Audio Cursor: ";
@@ -32,11 +33,83 @@ pub fn ask(request: &str) -> Result<String> {
     Ok(answer)
 }
 
-/// Runs `on_reload` each time Hyprland has read its config again.
-pub fn on_reload(on_reload: impl Fn() + Send + 'static) {
+pub struct Window {
+    pub address: String,
+    pub class: String,
+    /// The name of the program it belongs to.
+    pub program: String,
+    pub fullscreen: bool,
+}
+
+pub fn active_window() -> Result<Option<Window>> {
+    let window: serde_json::Value = serde_json::from_str(&ask("j/activewindow")?)?;
+    // To try another window without taking the focus from whoever is working here
+    #[cfg(debug_assertions)]
+    let window = match std::env::var("AUDIO_CURSOR_TEST_WINDOW") {
+        Ok(address) => {
+            let all: Vec<serde_json::Value> = serde_json::from_str(&ask("j/clients")?)?;
+            all.into_iter().find(|w| w["address"] == address.as_str()).context("no such window")?
+        }
+        Err(_) => window,
+    };
+    let Some(address) = window["address"].as_str() else { return Ok(None) };
+    // It becomes part of a command.
+    if !address.strip_prefix("0x").is_some_and(|a| a.chars().all(|c| c.is_ascii_hexdigit())) {
+        bail!("Hyprland gave an odd window address");
+    }
+    let program = std::fs::read_link(format!("/proc/{}/exe", window["pid"]))
+        .ok()
+        .and_then(|path| Some(path.file_name()?.to_string_lossy().trim_end_matches(" (deleted)").to_string()));
+    Ok(Some(Window {
+        address: address.into(),
+        class: window["class"].as_str().unwrap_or("").into(),
+        program: program.unwrap_or_default(),
+        // 1 is only maximized.
+        fullscreen: window["fullscreen"].as_u64().unwrap_or(0) >= 2,
+    }))
+}
+
+/// Press a key in one window, wherever the focus is by now.
+pub fn send_key(window: &Window, modifiers: &str, key: &str) -> Result<()> {
+    let target = format!("address:{}", window.address);
+    let answer = ask(&format!(
+        "/eval hl.dispatch(hl.dsp.send_shortcut({{ mods = {}, key = {}, window = {} }}))",
+        lua(modifiers),
+        lua(key),
+        lua(&target)
+    ))?;
+    if answer.trim() != "ok" {
+        let answer = ask(&format!("/dispatch sendshortcut {modifiers},{key},{target}"))?;
+        if answer.trim() != "ok" {
+            bail!("Hyprland would not pass on the copy key: {}", answer.trim());
+        }
+    }
+    Ok(())
+}
+
+/// Whether apps are kept from sharing what is selected.
+pub fn blocks_selections() -> bool {
+    let option = || -> Option<serde_json::Value> {
+        serde_json::from_str(&ask("j/getoption misc:middle_click_paste").ok()?).ok()
+    };
+    option().is_some_and(|o| o["bool"] == false || o["int"] == 0)
+}
+
+static FOCUS_CHANGED: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// When the focus last went to another window, if it has since we started.
+pub fn last_focus_change() -> Option<Instant> {
+    *FOCUS_CHANGED.lock().unwrap()
+}
+
+/// Follow the focus, and run `on_reload` each time Hyprland has read its config again.
+pub fn watch(on_reload: impl Fn() + Send + 'static) {
     let Some(stream) = socket(".socket2.sock").and_then(|path| UnixStream::connect(path).ok()) else { return };
     std::thread::spawn(move || {
         for line in BufReader::new(stream).split(b'\n').map_while(Result::ok) {
+            if line.starts_with(b"activewindowv2>>") {
+                *FOCUS_CHANGED.lock().unwrap() = Some(Instant::now());
+            }
             if line.starts_with(b"configreloaded>>") {
                 std::thread::sleep(Duration::from_millis(200));
                 on_reload();
@@ -154,7 +227,7 @@ pub fn set(hotkeys: &Hotkeys) -> Result<Vec<String>> {
     let mut refused = Vec::new();
     for (keys, command, what) in [
         (&hotkeys.read, "read", "read the selection, or stop"),
-        (&hotkeys.pause, "toggle", "pause or resume"),
+        (&hotkeys.pause, "toggle --selection", "pause or resume, or read a new selection"),
         (&hotkeys.export, "export", "save the selection as MP3"),
     ] {
         let Some(parsed) = parse(keys) else { continue };

@@ -1,23 +1,8 @@
-#[cfg(target_os = "linux")]
-mod autostart;
-mod chunk;
-mod config;
-mod daemon;
-mod edge;
-mod engine;
-mod export;
-#[cfg(target_os = "linux")]
-mod hyprland;
-mod ipc;
-mod select;
-mod token;
-mod tui;
-mod voices;
-
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
-use config::{Config, Mode};
-use ipc::{Client, Request};
+use audio_cursor::config::{Config, Mode};
+use audio_cursor::ipc::{Client, Request};
+use audio_cursor::*;
 use std::io::{IsTerminal, Read, Write};
 use std::path::PathBuf;
 
@@ -36,13 +21,31 @@ enum Cmd {
     /// Read what is selected; again, to stop. Or read TEXT, or `-` for standard input
     Read { text: Option<String> },
     /// Pause, resume, or read the last text again
-    Toggle,
+    Toggle {
+        /// But if a new text is selected, read that
+        #[arg(long)]
+        selection: bool,
+    },
     /// Stop reading
     Stop,
     /// Skip to the next sentence
     Next,
     /// Back to the start of this sentence, or the one before
     Prev,
+    /// Go to a place in the text: `seek 50%`
+    Seek { place: String },
+    /// Show the volume, or change it: `volume 80`, `volume +10`, `volume -10`
+    Volume {
+        #[arg(allow_hyphen_values = true)]
+        percent: Option<String>,
+    },
+    /// Show the speed, or change it: `speed 1.25`, `speed +0.1`, `speed -0.1`
+    Speed {
+        #[arg(allow_hyphen_values = true)]
+        times: Option<String>,
+    },
+    /// List the texts read lately, or read one of them again: `recent 2`
+    Recent { number: Option<usize> },
     /// Save as MP3: what is selected, a text FILE, or `-` for standard input
     Export {
         file: Option<PathBuf>,
@@ -64,6 +67,8 @@ enum Cmd {
     Set { name: String, value: String },
     /// Show the settings and where they are kept
     Config,
+    /// Open the app window
+    Gui,
     /// Show the hotkeys, and whether they are set
     Keys,
     /// Show what is going on
@@ -81,7 +86,7 @@ fn main() {
         eprintln!("audio-cursor: {message}");
         // Run by a hotkey, there is no terminal to see that in.
         if cfg!(target_os = "linux") && !std::io::stderr().is_terminal() && !std::io::stdin().is_terminal() {
-            daemon::notify(&message);
+            notify::notify(&message);
         }
         std::process::exit(1);
     }
@@ -98,15 +103,45 @@ fn run(cli: Cli) -> Result<()> {
     };
     match cli.command {
         None => tui::run()?,
+        Some(Cmd::Gui) => ipc::open_app()?,
         Some(Cmd::Read { text: None }) => drop(ask(Request::ReadSelection)?),
         Some(Cmd::Read { text: Some(text) }) => {
             let text = if text == "-" { stdin()? } else { text };
             ask(Request::Read { text, voice: None })?;
         }
-        Some(Cmd::Toggle) => drop(ask(Request::Toggle)?),
+        Some(Cmd::Toggle { selection: false }) => drop(ask(Request::Toggle)?),
+        Some(Cmd::Toggle { selection: true }) => drop(ask(Request::ToggleSelection)?),
         Some(Cmd::Stop) => ask_running(Request::Stop)?,
         Some(Cmd::Next) => ask_running(Request::Next)?,
         Some(Cmd::Prev) => ask_running(Request::Previous)?,
+        Some(Cmd::Seek { place }) => {
+            let percent: f32 = place.trim_end_matches('%').parse().context("that needs a percentage, like 50%")?;
+            let mut client = Client::connect_or_start()?;
+            let status = client.ask(Request::Status { text_id: 0, unseen: true })?.status.context("no status")?;
+            let at = (status.length as f32 * percent.clamp(0.0, 100.0) / 100.0) as usize;
+            client.ask(Request::Seek { at })?;
+        }
+        Some(Cmd::Volume { percent }) => {
+            let config = adjust("volume", percent, 100.0)?;
+            println!("{:.0}%", config.volume * 100.0);
+        }
+        Some(Cmd::Speed { times }) => {
+            let config = adjust("speed", times, 1.0)?;
+            println!("{:.2}×", config.speed);
+        }
+        Some(Cmd::Recent { number: Some(number) }) => {
+            let index = number.checked_sub(1).context("they are numbered from 1")?;
+            ask(Request::ReadRecent { index })?;
+        }
+        Some(Cmd::Recent { number: None }) => {
+            let status = ask(Request::Status { text_id: 0, unseen: true })?.status.unwrap_or_default();
+            if status.recent.is_empty() {
+                println!("Nothing has been read yet");
+            }
+            for (i, text) in status.recent.iter().enumerate() {
+                println!("{:>2}  {}", i + 1, text.chars().take(100).collect::<String>());
+            }
+        }
         Some(Cmd::Export { file: None, .. }) => {
             println!("{}", ask(Request::ExportSelection)?.message.unwrap_or_default());
         }
@@ -120,10 +155,13 @@ fn run(cli: Cli) -> Result<()> {
                 None => Mode::Auto,
             };
             config.save()?;
+            let mut limit = String::new();
             let message = match config.mode {
                 Mode::Auto => {
                     // It has to be running to see a selection.
-                    ask(Request::Reload)?;
+                    let mut client = Client::connect_or_start()?;
+                    client.ask(Request::Reload)?;
+                    limit = client.ask(Request::Status { text_id: 0, unseen: true })?.status.unwrap_or_default().automatic;
                     "Automatic mode is on: whatever you select is read"
                 }
                 Mode::Hotkey => {
@@ -132,8 +170,11 @@ fn run(cli: Cli) -> Result<()> {
                 }
             };
             println!("{message}");
+            if !limit.is_empty() {
+                println!("{limit}");
+            }
             if cfg!(target_os = "linux") && !std::io::stdout().is_terminal() {
-                daemon::notify(message);
+                notify::notify(message);
             }
         }
         Some(Cmd::Voices { search }) => {
@@ -156,7 +197,7 @@ fn run(cli: Cli) -> Result<()> {
         Some(Cmd::Status) => match Client::connect() {
             Err(_) => println!("not running"),
             Ok(mut client) => {
-                let status = client.ask(Request::Status { text_id: 0 })?.status.context("no status")?;
+                let status = client.ask(Request::Status { text_id: 0, unseen: true })?.status.context("no status")?;
                 println!("{} (version {}, process {})", status.state, status.version, status.pid);
                 if status.state != "idle" {
                     println!("{}% of {} characters", status.word.0 * 100 / status.length.max(1), status.length);
@@ -170,6 +211,21 @@ fn run(cli: Cli) -> Result<()> {
         Some(Cmd::Quit) => ask_running(Request::Quit)?,
     }
     Ok(())
+}
+
+/// Set a number, or move it by one with a sign. `unit` is what 1 is called.
+fn adjust(key: &str, to: Option<String>, unit: f32) -> Result<Config> {
+    let config = Config::load()?;
+    let Some(to) = to else { return Ok(config) };
+    let number: f32 = to.trim_end_matches(['%', 'x', '×']).parse().context("that needs a number")?;
+    let now = if key == "volume" { config.volume } else { config.speed };
+    let value = number / unit + if to.starts_with(['+', '-']) { now } else { 0.0 };
+    let config = config.set(key, &value.to_string())?;
+    config.save()?;
+    if let Ok(mut client) = Client::connect() {
+        client.ask(Request::Reload)?;
+    }
+    Ok(config)
 }
 
 fn stdin() -> Result<String> {
@@ -210,7 +266,7 @@ fn keys(config: &Config) -> Result<String> {
     let hotkeys = &config.hotkeys;
     let rows = [
         (&hotkeys.read, "read", "read the selection, or stop"),
-        (&hotkeys.pause, "toggle", "pause or resume"),
+        (&hotkeys.pause, "toggle --selection", "pause or resume, or read a new selection"),
         (&hotkeys.export, "export", "save the selection as MP3"),
     ];
     let mut out = String::new();
@@ -223,7 +279,7 @@ fn keys(config: &Config) -> Result<String> {
     }
     #[cfg(target_os = "linux")]
     if hyprland::running() {
-        let problem = Client::connect_or_start()?.ask(Request::Status { text_id: 0 })?.status.unwrap_or_default().hotkeys;
+        let problem = Client::connect_or_start()?.ask(Request::Status { text_id: 0, unseen: true })?.status.unwrap_or_default().hotkeys;
         out += &if problem.is_empty() { "\nThey are set and ready to use.\n".to_string() } else { format!("\n{problem}\n") };
         out += "Change them in the terminal UI, or with `audio-cursor set hotkeys.read Super+R`.\n";
         return Ok(out);
