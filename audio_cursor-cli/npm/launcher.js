@@ -2,7 +2,8 @@
 // Runs the program that npm installed for this system.
 const { spawnSync } = require('child_process');
 
-const name = `audio-cursor-${process.platform}-${process.arch}`;
+const scope = process.platform === 'win32' ? '@sami9999/' : '';
+const name = `${scope}audio-cursor-${process.platform}-${process.arch}`;
 const exe = process.platform === 'win32' ? 'audio-cursor.exe' : 'audio-cursor';
 let file;
 try {
