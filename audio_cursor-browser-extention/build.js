@@ -46,7 +46,7 @@ function copyFile(srcRel, distRel) {
 // Bundle Content Scripts
 bundle(['content/content.js'], 'content.js');
 bundle(['content/docs-bridge.js'], 'docs-bridge.js');
-bundle(['shared/theme.css', 'content/content.css'], 'content.css', true);
+bundle(['shared/theme.css', 'content/fonts.css', 'content/content.css'], 'content.css', true);
 
 // Bundle Background Script (chunking + orchestration; no synthesis)
 bundle(['shared/chunk.js', 'shared/cloudTts.js', 'background/background.js'], 'background.js');
@@ -60,12 +60,15 @@ bundle(['shared/chunk.js', 'shared/cloudTts.js', 'shared/edgeToken.js', 'shared/
 copyFile('manifest.json', 'manifest.json');
 
 // Copy the Popup as-is: popup.html loads its own files and ../shared/ scripts directly
-['popup/popup.html', 'popup/popup.css', 'popup/popup.js',
+['popup/popup.html', 'popup/popup.css', 'popup/fonts.css', 'popup/popup.js',
  'shared/theme.css', 'shared/cloudTts.js', 'shared/webSpeech.js'].forEach(file => copyFile(file, file));
 
 // Copy Offscreen shell and Shared Assets
 copyFile('offscreen/offscreen.html', 'offscreen.html');
 copyFile('shared/voices.json', 'voices.json');
+
+// Copy the font: the popup and the player on web pages use the same files
+fs.readdirSync(path.join(SRC_DIR, 'fonts')).forEach(file => copyFile(`fonts/${file}`, `fonts/${file}`));
 
 // Copy Icons and Assets
 const distIconsDir = path.join(DIST_DIR, 'icons');

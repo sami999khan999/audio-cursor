@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Audio Cursor",
-  "version": "2.2.4",
+  "version": "2.3.0",
   "description": "Read any page like a text editor — click to place a cursor, select with the keyboard, and listen to it.",
   "permissions": [
     "storage",
@@ -62,7 +62,7 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["voices.json", "offscreen.html", "offscreen.js"],
+      "resources": ["voices.json", "offscreen.html", "offscreen.js", "fonts/*.woff2"],
       "matches": ["<all_urls>"]
     }
   ],

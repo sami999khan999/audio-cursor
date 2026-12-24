@@ -1,9 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-  <!-- Text cursor I-beam -->
-  <path d="M4 4h4v1.75H6.75v12.5H8V20H4v-1.75h1.25V5.75H4V4z"/>
-  <!-- Audio sound waves emanating from the cursor -->
-  <rect x="9.5" y="8.5" width="2" height="7" rx="1"/>
-  <rect x="13" y="5" width="2" height="14" rx="1"/>
-  <rect x="16.5" y="3" width="2" height="18" rx="1"/>
-  <rect x="20" y="7" width="2" height="10" rx="1"/>
+  <!-- The cassette of the logo in one colour: a text cursor between two reels -->
+  <path fill-rule="evenodd" d="M3 4h18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 1.500a.5.5 0 0 0-.5.5v12a.5.5 0 0 0 .5.5h18a.5.5 0 0 0 .5-.5V6a.5.5 0 0 0-.5-.5z"/>
+  <path fill-rule="evenodd" d="M6.500 7.500a2.750 2.750 0 1 1 0 5.500 2.750 2.750 0 0 1 0-5.500zm0 1.750a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM17.500 7.500a2.750 2.750 0 1 1 0 5.500 2.750 2.750 0 0 1 0-5.500zm0 1.750a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>
+  <path d="M10.250 7h3.500v1.250h-1.100v4h1.100v1.250h-3.500v-1.250h1.100v-4h-1.100zM4 15h16v1.500H4z"/>
 </svg>

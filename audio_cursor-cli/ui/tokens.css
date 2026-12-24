@@ -1,15 +1,13 @@
 /* The colours, type and sizes of the deck. The dark ones are those of the terminal UI (src/tui/look.rs). */
 :root {
-  /* Michroma is the lettering on the machine, Plex Sans what is read, Plex Mono every number. */
-  --ff: 'IBM Plex Sans', system-ui, sans-serif;
-  --ff-plate: 'Michroma', 'IBM Plex Sans', system-ui, sans-serif;
-  --ff-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --t-body: 400 0.875rem/1.5 var(--ff);
-  --t-strong: 600 0.875rem/1.5 var(--ff);
-  --t-meta: 400 0.75rem/1.5 var(--ff-mono);
-  --t-plate: 400 0.625rem/1.5 var(--ff-plate);
-  --t-name: 400 0.75rem/1.5 var(--ff-plate);
-  --t-page: 400 1.125rem/1.35 var(--ff-plate);
+  /* The font of a terminal, for everything. Lines are whole pixels high: fractions leave seams at frame titles. */
+  --ff: 'JetBrains Mono', ui-monospace, monospace;
+  --t-body: 400 0.8125rem/1.25rem var(--ff);
+  --t-strong: 600 0.8125rem/1.25rem var(--ff);
+  --t-meta: 400 0.75rem/1.125rem var(--ff);
+  --t-plate: 600 0.6875rem/1rem var(--ff);
+  --t-name: 600 0.8125rem/1.25rem var(--ff);
+  --t-page: 600 1.25rem/1.75rem var(--ff);
 
   --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.25rem; --s-6: 1.5rem; --s-8: 2rem;
   --r: 3px;       /* keys, fields */
@@ -60,6 +58,10 @@
   --ink: #251d15;
   --tape: #6b4a35;
   --hub: #f6e8cc;
+  --cursor: #e2611a;
+  --stripe-1: #ff8b3d;
+  --stripe-2: #f5c344;
+  --stripe-3: #54bdaa;
   color-scheme: light;
 }
 

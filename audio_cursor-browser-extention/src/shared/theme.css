@@ -1,28 +1,79 @@
-/* Audio Cursor — shared design tokens */
+/* Audio Cursor: the colours of the deck, the same as the desktop app's
+   (audio_cursor-cli/ui/tokens.css). Every colour of the extension is here. */
 :root {
-    --ac-bg: #141a29;
-    --ac-surface: #1c2438;
-    --ac-surface-2: #242d45;
-    --ac-surface-3: #2a3350;
-    --ac-border: rgba(255, 255, 255, 0.07);
-    --ac-border-strong: rgba(255, 255, 255, 0.14);
+    --ac-font: "Audio Cursor Mono", "JetBrains Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
 
-    --ac-accent: #f7d84a;
-    --ac-accent-strong: #ffe36b;
-    --ac-accent-soft: rgba(247, 216, 74, 0.13);
-    --ac-accent-glow: rgba(247, 216, 74, 0.45);
+    /* The display: dark glass with a light behind it, by day too. The player on
+       web pages is made of this only, so it looks the same on every page. */
+    --ac-glass: #17130f;
+    --ac-glass-deep: #100c09;
+    --ac-glass-line: #55463a;
+    --ac-glass-text: #f6e8cc;
+    --ac-glass-dim: #b5a184;
+    --ac-glass-key: #41352b;
+    --ac-glass-key-light: #6b5a4a;
+    --ac-glass-key-edge: #0b0806;
+    --ac-glow: #ff8b3d;
+    --ac-glow-edge: #7c3d14;
+    --ac-glow-light: #ffc08f;
+    --ac-on-glow: #1d0d02;
+    --ac-unlit: #2b2119;
+    --ac-led: #a3c94a;
+    --ac-led-warn: #f5c344;
+    --ac-led-bad: #f57b67;
+    --ac-cast: 0 2px 4px #00000059, 0 10px 28px #00000073;
 
-    --ac-text: #edeff4;
-    --ac-text-muted: #9ba3b4;
-    --ac-text-dim: #5d6577;
-    --ac-danger: #f0716f;
+    /* The stripes, and a cassette */
+    --ac-stripe-1: #ff8b3d;
+    --ac-stripe-2: #f5c344;
+    --ac-stripe-3: #54bdaa;
+    --ac-shell: #2c241d;
+    --ac-shell-edge: #54463a;
+    --ac-shell-shine: #ffffff12;
+    --ac-paper: #dcc9a4;
+    --ac-ink: #251d15;
+    --ac-tape: #6b4a35;
+    --ac-hub: #f6e8cc;
+    --ac-cursor: #e2611a;
 
-    --ac-radius-lg: 16px;
-    --ac-radius: 12px;
-    --ac-radius-sm: 8px;
+    /* The popup: silver hi-fi in daylight */
+    --ac-back: #ddd5c6;
+    --ac-panel: #e9e2d5;
+    --ac-raised: #f5f0e6;
+    --ac-sunk: #cdc4b3;
+    --ac-line: #a89c88;
+    --ac-line-soft: #c4b9a6;
+    --ac-text: #251d15;
+    --ac-muted: #5f5242;
+    --ac-accent: #e2611a;
+    --ac-accent-text: #a33c05;
+    --ac-accent-edge: #7a3410;
+    --ac-second: #1d7f70;
+    --ac-bad: #b32a18;
+    --ac-key: #f5f0e6;
+    --ac-key-hover: #fffbf2;
+    --ac-key-edge: #a3967f;
+    --ac-key-light: #ffffff;
+}
 
-    --ac-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-        "Inter", "Helvetica Neue", Arial, sans-serif;
-
-    --ac-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+@media (prefers-color-scheme: dark) {
+    :root {
+        --ac-back: #17130f;
+        --ac-panel: #1f1914;
+        --ac-raised: #2a221a;
+        --ac-sunk: #100c09;
+        --ac-line: #55463a;
+        --ac-line-soft: #3a2f26;
+        --ac-text: #f6e8cc;
+        --ac-muted: #b5a184;
+        --ac-accent: #ff8b3d;
+        --ac-accent-text: #ff9d5b;
+        --ac-accent-edge: #7c3d14;
+        --ac-second: #54bdaa;
+        --ac-bad: #f57b67;
+        --ac-key: #41352b;
+        --ac-key-hover: #4d3f33;
+        --ac-key-edge: #0b0806;
+        --ac-key-light: #6b5a4a;
+    }
 }

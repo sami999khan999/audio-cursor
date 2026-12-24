@@ -317,12 +317,10 @@ fn asset(path: &str) -> Response<Cow<'static, [u8]>> {
         "library.js": "text/javascript; charset=utf-8",
         "settings.js": "text/javascript; charset=utf-8",
         "app.js": "text/javascript; charset=utf-8",
-        "fonts/michroma-latin-400-normal.woff2": "font/woff2",
-        "fonts/ibm-plex-sans-latin-400-normal.woff2": "font/woff2",
-        "fonts/ibm-plex-sans-latin-ext-400-normal.woff2": "font/woff2",
-        "fonts/ibm-plex-sans-latin-600-normal.woff2": "font/woff2",
-        "fonts/ibm-plex-sans-latin-ext-600-normal.woff2": "font/woff2",
-        "fonts/ibm-plex-mono-latin-400-normal.woff2": "font/woff2",
+        "fonts/jetbrains-mono-latin-400-normal.woff2": "font/woff2",
+        "fonts/jetbrains-mono-latin-ext-400-normal.woff2": "font/woff2",
+        "fonts/jetbrains-mono-latin-600-normal.woff2": "font/woff2",
+        "fonts/jetbrains-mono-latin-ext-600-normal.woff2": "font/woff2",
     };
     let (body, kind, status) = match found {
         Some((body, kind)) => (body, kind, 200),

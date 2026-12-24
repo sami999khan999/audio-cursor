@@ -3,51 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <title>Audio Cursor</title>
     <link rel="stylesheet" href="../shared/theme.css">
+    <link rel="stylesheet" href="fonts.css">
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
     <div class="app" id="app">
-        <!-- Header -->
         <header class="app-header">
-            <div class="brand">
-                <div class="brand-icon-wrap" title="Audio Cursor">
-                    <svg class="brand-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <defs>
-                            <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" style="stop-color: var(--marker-hover)" />
-                                <stop offset="100%" style="stop-color: var(--marker-trail)" />
-                            </linearGradient>
-                        </defs>
-                        <!-- The extension's own mark, shared with the VS Code extension.
-                             No squircle here: brand-icon-wrap already draws one. -->
-                        <g fill="url(#brandGrad)">
-                            <!-- Text cursor I-beam -->
-                            <path d="M4 4h4v1.75H6.75v12.5H8V20H4v-1.75h1.25V5.75H4V4z" />
-                            <!-- Audio sound waves emanating from the cursor -->
-                            <rect x="9.5" y="8.5" width="2" height="7" rx="1" />
-                            <rect x="13" y="5" width="2" height="14" rx="1" />
-                            <rect x="16.5" y="3" width="2" height="18" rx="1" />
-                            <rect x="20" y="7" width="2" height="10" rx="1" />
-                        </g>
-                    </svg>
-                </div>
-                <div class="brand-info">
-                    <div class="brand-title">Audio Cursor</div>
-                    <div class="brand-status">
-                        <span class="status-indicator"></span>
-                        <span id="status-label">On</span>
-                    </div>
-                </div>
-            </div>
-            <label class="switch-modern" title="Toggle Audio Cursor">
-                <input type="checkbox" id="enabled-toggle" checked>
+            <svg class="mark" viewBox="0 0 112 80" aria-hidden="true"><path class="m-paper" d="M8 0h96a8 8 0 0 1 8 8v48H0V8a8 8 0 0 1 8-8z"/><path class="m-one" d="M0 56h112v8H0z"/><path class="m-two" d="M0 64h112v8H0z"/><path class="m-three" d="M0 72h112a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z"/><path class="m-ink" d="M24 12a16 16 0 1 0 0 32 16 16 0 1 0 0-32zm0 11a5 5 0 1 1 0 10 5 5 0 1 1 0-10zM88 12a16 16 0 1 0 0 32 16 16 0 1 0 0-32zm0 11a5 5 0 1 1 0 10 5 5 0 1 1 0-10z"/><path class="m-cursor" d="M44 8h24v8h-8v24h8v8H44v-8h8V16h-8z"/></svg>
+            <h1 class="plate">Audio Cursor</h1>
+            <span class="lamp"></span>
+            <span class="plate" id="status-label">On</span>
+            <label class="switch-modern" title="Turn Audio Cursor on or off">
+                <input type="checkbox" id="enabled-toggle" aria-label="Audio Cursor" checked>
                 <span class="switch-slider"></span>
             </label>
         </header>
 
-        <!-- Tab Navigation -->
         <nav class="popup-tabs">
             <button class="popup-tab active" data-tab="settings" type="button">Settings</button>
             <button class="popup-tab" data-tab="shortcuts" type="button">Shortcuts</button>
@@ -55,33 +29,27 @@
 
         <!-- Settings Screen -->
         <main class="app-main screen" id="screen-settings">
-            <!-- Voice Selector Card -->
-            <section class="card voice-section">
-                <div class="card-header">
-                    <span class="card-title">Voice</span>
-                    <span class="badge-count" id="voice-count-meta">322 voices</span>
-                </div>
-                <div class="voice-selector-card" id="voice-card-trigger" role="button" tabindex="0">
-                    <div class="voice-avatar" id="current-voice-flag">✨</div>
-                    <div class="voice-meta">
-                        <div class="voice-primary">
-                            <span class="voice-name" id="current-voice-name">Jenny</span>
-                            <span class="pill-badge badge-ai" id="current-voice-badge">Natural AI</span>
-                        </div>
-                        <div class="voice-secondary">
-                            <span id="current-voice-country">United States</span><span id="current-voice-gender">Female</span>
-                        </div>
+            <!-- The voice is the cassette in the machine; a click opens the library -->
+            <div class="bay" id="voice-card-trigger" role="button" tabindex="0" title="Choose a voice">
+                <div class="cassette">
+                    <div class="sleeve">
+                        <span class="side" aria-hidden="true">A</span>
+                        <span class="voice-name" id="current-voice-name">Jenny</span>
                     </div>
-                    <div class="voice-chevron">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="9 18 15 12 9 6"></polyline>
-                        </svg>
-                    </div>
+                    <div class="window" aria-hidden="true"><span class="reel"><i></i></span><span class="reel second"><i></i></span></div>
+                    <div class="foot" aria-hidden="true"></div>
                 </div>
-            </section>
+                <div class="glass">
+                    <div class="glass-title">Voice</div>
+                    <div class="glass-main"><span id="current-voice-country">United States</span></div>
+                    <div class="glass-line"><span id="current-voice-flag">US</span><span id="current-voice-gender">Female</span></div>
+                    <div class="glass-line"><span class="pill-badge badge-ai" id="current-voice-badge">Natural AI</span></div>
+                    <div class="glass-change">Change<span aria-hidden="true"> ▸</span></div>
+                </div>
+            </div>
 
             <!-- Playback Tuning Card -->
-            <section class="card settings-section">
+            <section class="settings-section">
                 <!-- Speed Slider & Pills -->
                 <div class="setting-group">
                     <div class="setting-header">
@@ -100,8 +68,6 @@
                     </div>
                 </div>
 
-                <div class="divider"></div>
-
                 <!-- Pitch Slider -->
                 <div class="setting-group">
                     <div class="setting-header">
@@ -117,8 +83,6 @@
                         <span>Higher</span>
                     </div>
                 </div>
-
-                <div class="divider"></div>
 
                 <!-- Repeat Toggle -->
                 <div class="setting-row">
@@ -153,10 +117,7 @@
 
         <!-- Shortcuts Screen -->
         <main class="app-main screen" id="screen-shortcuts" style="display:none;">
-            <section class="card shortcuts-full-card">
-                <div class="card-header">
-                    <span class="card-title">Keyboard shortcuts</span>
-                </div>
+            <section class="shortcuts-full-card">
                 <div class="keybind-list" id="keybind-list"></div>
                 <div class="shortcuts-footer">
                     <svg class="info-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
@@ -180,7 +141,7 @@
         </main>
 
         <footer class="app-footer">
-            <span class="footer-hint" id="footer-hint-text">Select text and press Alt+P to hear it</span>
+            <span class="footer-hint" id="footer-hint-text">Select text, then press Alt+P</span>
             <button class="footer-reset-btn" id="keybind-reset" type="button" title="Reset speed, pitch, repeat and voice">Reset defaults</button>
         </footer>
     </div>
@@ -209,7 +170,7 @@
                         <circle cx="11" cy="11" r="8"></circle>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
-                    <input type="text" id="voice-search-input" placeholder="Search voices, languages, countries..." autocomplete="off">
+                    <input type="text" id="voice-search-input" placeholder="Search voices or countries" autocomplete="off">
                 </div>
             </div>
 

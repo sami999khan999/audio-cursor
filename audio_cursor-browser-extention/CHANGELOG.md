@@ -2,6 +2,19 @@
 
 All notable changes to the Audio Cursor browser extension are documented here.
 
+## [2.3.0]
+
+### Changed
+- **A new look: the cassette deck of the desktop app.** In the popup your voice is the cassette in the
+  machine (its reels turn during a preview) with its details on a display; speed and pitch are
+  faders, buttons are keys, and voices are cassettes on a shelf. It follows the system's light or dark
+  theme.
+- The player on web pages is the deck's display: an orange key, the words going past with the current
+  one marked, and a fader. The colours no longer drift; orange means chosen or on.
+- **A terminal font everywhere,** JetBrains Mono, which comes with the extension (`src/fonts/`). A page
+  that refuses it shows its own monospace font.
+- **A new logo:** a cassette with a text cursor between its reels, the same for all of Audio Cursor.
+
 ## [2.2.4]
 
 ### Fixed

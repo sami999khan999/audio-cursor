@@ -1,5 +1,6 @@
 /* The parts every page is made of. Values come from tokens.css; what opens and closes from ui.css. */
-*, *::before, *::after { box-sizing: border-box; }
+/* No joined signs: a text is shown as it is, "->" not as an arrow. Every "font" would turn them on again. */
+*, *::before, *::after { box-sizing: border-box; font-variant-ligatures: none !important; }
 html { height: 100%; font-size: 16px; }
 body { height: 100%; margin: 0; background: var(--back); font: var(--t-body); color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; cursor: default; user-select: none; }
 h1, h2, p, dl, dd, ul { margin: 0; padding: 0; }
@@ -68,7 +69,7 @@ svg { flex: none; display: block; }
 .unit { font: var(--t-meta); color: var(--text-muted); }
 
 /* The keys of a keyboard */
-kbd { display: inline-block; min-width: 1.5rem; padding: 0 var(--s-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: var(--r); background: var(--raised); font: 400 0.75rem/1.375rem var(--ff-mono); text-align: center; }
+kbd { display: inline-block; min-width: 1.5rem; padding: 0 var(--s-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: var(--r); background: var(--raised); font: 400 0.75rem/1.375rem var(--ff); text-align: center; }
 
 .lamp { --lamp: var(--unlit); flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0 2px var(--glass), 0 0 8px color-mix(in srgb, var(--lamp) 70%, transparent); }
 

@@ -1,27 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="100%" height="100%">
-  <!--
-    One mark for both extensions. This is the VS Code extension's activity-bar
-    glyph (audio_cursor-vscode-extention/media/icon.svg) on the Audio Cursor
-    squircle — the same artwork its Marketplace icon uses, so the toolbar button
-    here and the icon in the Extensions list are the same thing at two sizes.
-  -->
-  <defs>
-    <linearGradient id="iconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#818cf8" />
-      <stop offset="100%" stop-color="#38bdf8" />
-    </linearGradient>
-  </defs>
-
-  <rect width="128" height="128" rx="32" fill="#141724" />
-
-  <!-- The 24x24 source glyph, scaled 4x and centred with a 16px margin. -->
-  <g transform="translate(16 16) scale(4)" fill="url(#iconGrad)">
-    <!-- Text cursor I-beam -->
-    <path d="M4 4h4v1.75H6.75v12.5H8V20H4v-1.75h1.25V5.75H4V4z" />
-    <!-- Audio sound waves emanating from the cursor -->
-    <rect x="9.5" y="8.5" width="2" height="7" rx="1" />
-    <rect x="13" y="5" width="2" height="14" rx="1" />
-    <rect x="16.5" y="3" width="2" height="18" rx="1" />
-    <rect x="20" y="7" width="2" height="10" rx="1" />
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- A cassette with a text cursor between its reels, in the colours of the deck.
+       One mark for the browser extension, the VS Code extension and the desktop app. -->
+  <rect width="128" height="128" rx="20" fill="#1f1914"/>
+  <path fill="#f6e8cc" d="M16 24h96a8 8 0 0 1 8 8v48H8V32a8 8 0 0 1 8-8z"/>
+  <path fill="#ff8b3d" d="M8 80h112v8H8z"/>
+  <path fill="#f5c344" d="M8 88h112v8H8z"/>
+  <path fill="#54bdaa" d="M8 96h112a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8z"/>
+  <circle cx="32" cy="52" r="16" fill="#1f1914"/><circle cx="32" cy="52" r="5" fill="#f6e8cc"/>
+  <circle cx="96" cy="52" r="16" fill="#1f1914"/><circle cx="96" cy="52" r="5" fill="#f6e8cc"/>
+  <path fill="#e2611a" d="M52 32h24v8h-8v24h8v8H52v-8h8V40h-8z"/>
 </svg>

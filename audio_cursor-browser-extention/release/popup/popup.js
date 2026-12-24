@@ -1028,7 +1028,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 if (screenSettings) screenSettings.style.display = '';
                 if (screenShortcuts) screenShortcuts.style.display = 'none';
-                if (footerHintText) footerHintText.textContent = 'Select text and press Alt+P to hear it';
+                if (footerHintText) footerHintText.textContent = 'Select text, then press Alt+P';
             }
         });
     });

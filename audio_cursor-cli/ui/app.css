@@ -4,8 +4,11 @@
 
 /* ── The strip at the top ── */
 .top { display: flex; align-items: flex-end; gap: var(--s-6); height: 3.25rem; border-bottom: 3px solid; border-image: linear-gradient(to right, var(--accent) 60%, var(--third) 0 84%, var(--second) 0) 1; }
-.brand { display: flex; align-items: center; gap: var(--s-3); height: 2.375rem; font-size: 0.75rem; white-space: nowrap; }
-.stripes { width: 18px; height: 22px; background: linear-gradient(to right, var(--accent) 4px, transparent 0 7px, var(--third) 0 11px, transparent 0 14px, var(--second) 0); }
+.brand { display: flex; align-items: center; gap: var(--s-3); height: 2.375rem; font-size: 0.8125rem; white-space: nowrap; }
+/* The logo: a cassette with a text cursor between its reels */
+.mark { width: 31px; height: 22px; border-radius: 2px; box-shadow: 0 0 0 1px var(--shell-edge); }
+.m-paper { fill: var(--hub); } .m-ink { fill: var(--shell); } .m-cursor { fill: var(--cursor); }
+.m-one { fill: var(--stripe-1); } .m-two { fill: var(--stripe-2); } .m-three { fill: var(--stripe-3); }
 .tabs { display: flex; gap: var(--s-1); }
 .tabs a { display: grid; place-items: center; height: 2.375rem; padding: 0 var(--s-4); border-radius: var(--r) var(--r) 0 0; background: var(--panel); color: var(--text-muted); font: var(--t-plate); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; transition: background-color var(--dur), color var(--dur); }
 .tabs a[aria-current] { background: var(--accent); color: var(--on-accent); }
@@ -240,6 +243,7 @@ h1 { font: var(--t-page); }
   #voices .bar-top { flex-wrap: wrap; }
   .search { flex-basis: 100%; }
   .rec { min-width: 7.5rem; }
+  .tape .pick:has(.wide) { grid-template-columns: minmax(0, 1fr); }
   .setting:not([data-kind='switch'], [data-kind='number']) { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
   .hotkey { width: auto; }
   .hotkeys div { flex-direction: column; align-items: flex-start; gap: var(--s-1); }

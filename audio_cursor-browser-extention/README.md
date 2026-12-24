@@ -161,6 +161,7 @@ audio_cursor/
 │   │   ├── content.js         # Floating player, ticker, caret mode, scrub
 │   │   ├── content.css        # Floating player styles & caret reset
 │   │   └── docs-bridge.js     # Google Docs selection bridge
+│   ├── fonts/                 # JetBrains Mono and its licence
 │   ├── icons/
 │   │   ├── icon.svg           # Scalable vector icon
 │   │   ├── logo.svg           # High-resolution vector logo
@@ -174,13 +175,13 @@ audio_cursor/
 │   ├── popup/
 │   │   ├── popup.html         # Settings popup UI
 │   │   ├── popup.js           # Voice library, sliders, shortcuts
-│   │   └── popup.css          # Clean matte dark theme styles
+│   │   └── popup.css          # The cassette deck, light and dark
 │   └── shared/
 │       ├── chunk.js           # Text chunking logic
 │       ├── cloudTts.js        # Cloud synthesis & MP3 download
 │       ├── edgeTts.js         # Neural TTS client
 │       ├── webSpeech.js       # Chrome's built-in speechSynthesis voices
-│       ├── theme.css          # Shared design tokens
+│       ├── theme.css          # Every colour: the deck of the desktop app
 │       └── voices.json        # 340+ voice catalog
 └── release/           # The built extension (committed): Load unpacked selects this
 ```
@@ -207,7 +208,7 @@ audio_cursor/
 - [x] 340+ Neural AI Cloud voices library
 - [x] Export selection to MP3 audio
 - [x] Google Docs & PDF support
-- [ ] Light theme via `prefers-color-scheme`
+- [x] Light theme via `prefers-color-scheme`
 - [ ] Right-click "Read selection" context menu
 - [ ] Per-site enable/disable
 - [ ] Chrome Web Store listing

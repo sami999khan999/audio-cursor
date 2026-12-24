@@ -1,70 +1,123 @@
-/* Unified Styles Bundle — Built at: 2026-12-14T03:27:02.047Z */
+/* Unified Styles Bundle — Built at: 2026-12-24T10:45:48.403Z */
 
 /* ─── shared/theme.css ─── */
-/* Audio Cursor — shared design tokens */
+/* Audio Cursor: the colours of the deck, the same as the desktop app's
+   (audio_cursor-cli/ui/tokens.css). Every colour of the extension is here. */
 :root {
-    --ac-bg: #141a29;
-    --ac-surface: #1c2438;
-    --ac-surface-2: #242d45;
-    --ac-surface-3: #2a3350;
-    --ac-border: rgba(255, 255, 255, 0.07);
-    --ac-border-strong: rgba(255, 255, 255, 0.14);
+    --ac-font: "Audio Cursor Mono", "JetBrains Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
 
-    --ac-accent: #f7d84a;
-    --ac-accent-strong: #ffe36b;
-    --ac-accent-soft: rgba(247, 216, 74, 0.13);
-    --ac-accent-glow: rgba(247, 216, 74, 0.45);
+    /* The display: dark glass with a light behind it, by day too. The player on
+       web pages is made of this only, so it looks the same on every page. */
+    --ac-glass: #17130f;
+    --ac-glass-deep: #100c09;
+    --ac-glass-line: #55463a;
+    --ac-glass-text: #f6e8cc;
+    --ac-glass-dim: #b5a184;
+    --ac-glass-key: #41352b;
+    --ac-glass-key-light: #6b5a4a;
+    --ac-glass-key-edge: #0b0806;
+    --ac-glow: #ff8b3d;
+    --ac-glow-edge: #7c3d14;
+    --ac-glow-light: #ffc08f;
+    --ac-on-glow: #1d0d02;
+    --ac-unlit: #2b2119;
+    --ac-led: #a3c94a;
+    --ac-led-warn: #f5c344;
+    --ac-led-bad: #f57b67;
+    --ac-cast: 0 2px 4px #00000059, 0 10px 28px #00000073;
 
-    --ac-text: #edeff4;
-    --ac-text-muted: #9ba3b4;
-    --ac-text-dim: #5d6577;
-    --ac-danger: #f0716f;
+    /* The stripes, and a cassette */
+    --ac-stripe-1: #ff8b3d;
+    --ac-stripe-2: #f5c344;
+    --ac-stripe-3: #54bdaa;
+    --ac-shell: #2c241d;
+    --ac-shell-edge: #54463a;
+    --ac-shell-shine: #ffffff12;
+    --ac-paper: #dcc9a4;
+    --ac-ink: #251d15;
+    --ac-tape: #6b4a35;
+    --ac-hub: #f6e8cc;
+    --ac-cursor: #e2611a;
 
-    --ac-radius-lg: 16px;
-    --ac-radius: 12px;
-    --ac-radius-sm: 8px;
+    /* The popup: silver hi-fi in daylight */
+    --ac-back: #ddd5c6;
+    --ac-panel: #e9e2d5;
+    --ac-raised: #f5f0e6;
+    --ac-sunk: #cdc4b3;
+    --ac-line: #a89c88;
+    --ac-line-soft: #c4b9a6;
+    --ac-text: #251d15;
+    --ac-muted: #5f5242;
+    --ac-accent: #e2611a;
+    --ac-accent-text: #a33c05;
+    --ac-accent-edge: #7a3410;
+    --ac-second: #1d7f70;
+    --ac-bad: #b32a18;
+    --ac-key: #f5f0e6;
+    --ac-key-hover: #fffbf2;
+    --ac-key-edge: #a3967f;
+    --ac-key-light: #ffffff;
+}
 
-    --ac-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-        "Inter", "Helvetica Neue", Arial, sans-serif;
+@media (prefers-color-scheme: dark) {
+    :root {
+        --ac-back: #17130f;
+        --ac-panel: #1f1914;
+        --ac-raised: #2a221a;
+        --ac-sunk: #100c09;
+        --ac-line: #55463a;
+        --ac-line-soft: #3a2f26;
+        --ac-text: #f6e8cc;
+        --ac-muted: #b5a184;
+        --ac-accent: #ff8b3d;
+        --ac-accent-text: #ff9d5b;
+        --ac-accent-edge: #7c3d14;
+        --ac-second: #54bdaa;
+        --ac-bad: #f57b67;
+        --ac-key: #41352b;
+        --ac-key-hover: #4d3f33;
+        --ac-key-edge: #0b0806;
+        --ac-key-light: #6b5a4a;
+    }
+}
 
-    --ac-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+
+/* ─── content/fonts.css ─── */
+/* JetBrains Mono, under a name of our own so a page that uses it too keeps its own.
+   A page whose rules refuse the files shows its own monospace font. */
+@font-face {
+    font-family: "Audio Cursor Mono";
+    font-weight: 400;
+    font-display: swap;
+    src: url("chrome-extension://__MSG_@@extension_id__/fonts/jetbrains-mono-latin-ext-400-normal.woff2") format("woff2");
+    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+    font-family: "Audio Cursor Mono";
+    font-weight: 400;
+    font-display: swap;
+    src: url("chrome-extension://__MSG_@@extension_id__/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+    font-family: "Audio Cursor Mono";
+    font-weight: 600;
+    font-display: swap;
+    src: url("chrome-extension://__MSG_@@extension_id__/fonts/jetbrains-mono-latin-ext-600-normal.woff2") format("woff2");
+    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+    font-family: "Audio Cursor Mono";
+    font-weight: 600;
+    font-display: swap;
+    src: url("chrome-extension://__MSG_@@extension_id__/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 
 /* ─── content/content.css ─── */
-/* Audio Cursor — floating player */
-
-/* Accent hue, drifting round the wheel in step with the popup. OKLCH keeps
-   lightness fixed so the accent is equally bright at every hue and the dark
-   glyphs on it stay readable. Scoped to our own roots (not html) so the page
-   isn't restyled every frame; a hidden player doesn't animate at all. */
-@property --ac-hue {
-    syntax: "<number>";
-    inherits: true;
-    initial-value: 95;
-}
-
-@keyframes acHueCycle {
-    from { --ac-hue: 95; }
-    to   { --ac-hue: 455; }
-}
-
-#audio-cursor-player,
-#audio-cursor-kbhint,
-#audio-cursor-toast {
-    animation: acHueCycle 24s linear infinite;
-    --ac-marker: oklch(0.86 0.14 var(--ac-hue));
-    --ac-marker-trail: oklch(0.86 0.14 calc(var(--ac-hue) - 70));
-    --ac-marker-ink: oklch(0.22 0.05 var(--ac-hue));
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #audio-cursor-player,
-    #audio-cursor-kbhint,
-    #audio-cursor-toast {
-        animation: none;
-    }
-}
+/* Audio Cursor — the player on web pages: the display of the deck, with one key and a fader.
+   Colours come from shared/theme.css and are the same on every page. */
 
 #audio-cursor-player {
     position: fixed !important;
@@ -77,28 +130,17 @@
     width: 56px;
     padding: 8px;
 
-    background: rgba(20, 26, 41, 0.92);
-    backdrop-filter: blur(24px) saturate(1.6);
-    -webkit-backdrop-filter: blur(24px) saturate(1.6);
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    border-radius: 28px;
-    box-shadow:
-        0 20px 50px rgba(0, 0, 0, 0.5),
-        0 4px 12px rgba(0, 0, 0, 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    background: linear-gradient(115deg, var(--ac-shell-shine) 28%, transparent 28.2%), var(--ac-glass);
+    border: 0;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px var(--ac-glass-line), var(--ac-cast);
 
-    font-family: var(
-        --ac-font,
-        -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        Roboto,
-        sans-serif
-    );
+    font-family: var(--ac-font);
     font-size: 13px;
+    font-variant-ligatures: none;
     line-height: 1.2;
     letter-spacing: normal;
-    color: #edeff4;
+    color: var(--ac-glass-text);
     text-align: left;
 
     box-sizing: border-box;
@@ -111,8 +153,7 @@
     transition:
         opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1),
         transform 0.22s cubic-bezier(0.32, 0.72, 0, 1),
-        width 0.34s cubic-bezier(0.32, 0.72, 0, 1),
-        border-radius 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+        width 0.34s cubic-bezier(0.32, 0.72, 0, 1);
     will-change: transform, opacity;
 }
 
@@ -122,16 +163,6 @@
 #audio-cursor-kbhint * {
     box-sizing: border-box;
     scrollbar-width: none !important;
-    -ms-overflow-style: none !important;
-}
-
-#audio-cursor-player::-webkit-scrollbar,
-#audio-cursor-player *::-webkit-scrollbar,
-#audio-cursor-kbhint::-webkit-scrollbar,
-#audio-cursor-kbhint *::-webkit-scrollbar {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
 }
 
 #audio-cursor-player.ac-visible {
@@ -140,10 +171,16 @@
 }
 
 #audio-cursor-player.ac-active {
-    /* 8px padding + 40px button ⇒ 28px keeps the corners concentric
-       with the round button, same radius as the idle circle */
-    width: 316px;
-    border-radius: 12px;
+    width: 340px;
+}
+
+/* The three stripes along the top edge */
+#audio-cursor-player::before {
+    content: "";
+    position: absolute;
+    inset: 0 8px auto;
+    height: 3px;
+    background: linear-gradient(to right, var(--ac-stripe-1) 60%, var(--ac-stripe-2) 0 84%, var(--ac-stripe-3) 0);
 }
 
 #audio-cursor-player.ac-dragging {
@@ -161,11 +198,10 @@
         left 0.5s cubic-bezier(0.3, 1.45, 0.45, 1),
         top 0.5s cubic-bezier(0.3, 1.45, 0.45, 1),
         opacity 0.22s ease,
-        width 0.34s cubic-bezier(0.32, 0.72, 0, 1),
-        border-radius 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+        width 0.34s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* ── Top row: button · ticker · percent ──────────────── */
+/* ── Top row: key · words · percent ──────────────────── */
 
 #audio-cursor-player .ac-row {
     display: flex;
@@ -174,35 +210,41 @@
     min-width: 0;
 }
 
+/* A key: it stands up from the machine, and goes down when pressed */
 #audio-cursor-player .ac-toggle {
+    --ac-up: 3px;
     flex: 0 0 auto;
     width: 40px;
-    height: 40px;
+    height: 34px;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
     border: none;
-    border-radius: 50%;
-    background: var(--ac-marker);
-    color: var(--ac-marker-ink);
+    border-radius: 3px;
+    background: var(--ac-glow);
+    color: var(--ac-on-glow);
     cursor: pointer;
     outline: none;
-    transition:
-        filter 0.15s ease,
-        transform 0.15s cubic-bezier(0.32, 0.72, 0, 1);
-    box-shadow:
-        0 2px 10px oklch(0.86 0.14 var(--ac-hue) / 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    box-shadow: inset 0 1px 0 var(--ac-glow-light), 0 var(--ac-up) 0 var(--ac-glow-edge);
+    transition: background-color 0.16s, translate 0.07s, box-shadow 0.07s;
 }
 
 #audio-cursor-player .ac-toggle:hover {
-    filter: brightness(1.12);
-    transform: scale(1.06);
+    background: color-mix(in srgb, var(--ac-glow) 85%, var(--ac-glass-text));
 }
 
 #audio-cursor-player .ac-toggle:active {
-    transform: scale(0.96);
+    --ac-up: 1px;
+    translate: 0 2px;
+}
+
+#audio-cursor-player .ac-toggle:focus-visible {
+    outline: 2px solid var(--ac-stripe-3);
+    outline-offset: 2px;
 }
 
 #audio-cursor-player .ac-toggle svg {
@@ -221,16 +263,13 @@
     display: block;
 }
 
-/* ── Buffering: waiting on the voice API ─────────────── */
-
-/* The transport is armed but silent, so the button shows a spinner instead of
-   a transport icon and the fill breathes in place rather than advancing. */
+/* Waiting for the voice: a spinner in place of the sign on the key */
 #audio-cursor-player .ac-spin {
     display: none;
     width: 16px;
     height: 16px;
-    border: 2px solid oklch(0.22 0.05 var(--ac-hue) / 0.25);
-    border-top-color: var(--ac-marker-ink);
+    border: 2px solid color-mix(in srgb, var(--ac-on-glow) 25%, transparent);
+    border-top-color: var(--ac-on-glow);
     border-radius: 50%;
     animation: acPlayerSpin 0.65s linear infinite;
     pointer-events: none;
@@ -262,12 +301,9 @@
     #audio-cursor-player.ac-loading .ac-fill {
         animation: none;
     }
-    #audio-cursor-player.ac-loading .ac-spin {
-        border-top-color: oklch(0.22 0.05 var(--ac-hue) / 0.55);
-    }
 }
 
-/* ── Word ticker ─────────────────────────────────────── */
+/* ── The words going past ────────────────────────────── */
 
 #audio-cursor-player .ac-ticker {
     flex: 1 1 auto;
@@ -284,14 +320,14 @@
     -webkit-mask-image: linear-gradient(
         90deg,
         transparent 0,
-        #000 14px,
+        #000 4px,
         #000 calc(100% - 14px),
         transparent 100%
     );
     mask-image: linear-gradient(
         90deg,
         transparent 0,
-        #000 14px,
+        #000 4px,
         #000 calc(100% - 14px),
         transparent 100%
     );
@@ -323,11 +359,10 @@
 
 #audio-cursor-player .ac-w {
     flex: 0 0 auto;
-    padding: 2px 5px;
-    border-radius: 6px;
+    padding: 3px 4px;
+    border-radius: 2px;
     font-size: 13px;
-    font-weight: 500;
-    color: rgba(237, 239, 244, 0.45);
+    color: var(--ac-glass-dim);
     background: transparent;
     transition:
         color 0.18s ease,
@@ -335,13 +370,13 @@
 }
 
 #audio-cursor-player .ac-w.ac-cur {
-    color: #ffffff;
-    font-weight: 650;
-    background: oklch(0.86 0.14 var(--ac-hue) / 0.3);
+    color: var(--ac-on-glow);
+    background: var(--ac-glow);
 }
 
 #audio-cursor-player.ac-paused .ac-w.ac-cur {
-    background: rgba(255, 255, 255, 0.12);
+    color: var(--ac-glass-text);
+    background: var(--ac-glass-key);
 }
 
 /* ── Percent readout ─────────────────────────────────── */
@@ -353,10 +388,7 @@
     opacity: 0;
     text-align: right;
     font-size: 11px;
-    font-weight: 600;
-    color: #8b93a5;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
+    color: var(--ac-glow);
     transition:
         opacity 0.2s ease,
         width 0.34s cubic-bezier(0.32, 0.72, 0, 1);
@@ -370,13 +402,13 @@
         width 0.34s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* ── Bottom: full-width progress track (YouTube-style) ── */
+/* ── The fader: a slot, and a grip with a line on it ──── */
 
 #audio-cursor-player .ac-trackwrap {
     max-height: 0;
     opacity: 0;
     overflow: hidden;
-    padding: 0 10px; /* keep the rail clear of the 28px corner curve */
+    padding: 0 6px;
     transition:
         max-height 0.34s cubic-bezier(0.32, 0.72, 0, 1),
         opacity 0.2s ease,
@@ -384,8 +416,8 @@
 }
 
 #audio-cursor-player.ac-active .ac-trackwrap {
-    max-height: 18px;
-    margin-top: 5px;
+    max-height: 20px;
+    margin-top: 4px;
     opacity: 1;
     transition:
         max-height 0.34s cubic-bezier(0.32, 0.72, 0, 1),
@@ -395,7 +427,7 @@
 
 #audio-cursor-player .ac-track {
     position: relative;
-    height: 16px; /* generous hit area */
+    height: 20px; /* room to press */
     display: flex;
     align-items: center;
     cursor: pointer;
@@ -404,62 +436,39 @@
 #audio-cursor-player .ac-rail,
 #audio-cursor-player .ac-fill {
     position: absolute;
-    height: 3px;
-    border-radius: 3px;
-    transition: height 0.12s ease;
+    height: 4px;
 }
 
 #audio-cursor-player .ac-rail {
     left: 0;
     right: 0;
-    background: rgba(255, 255, 255, 0.22);
+    background: var(--ac-glass-deep);
+    box-shadow: 0 0 0 1px var(--ac-glass-line);
 }
 
 #audio-cursor-player .ac-fill {
     left: 0;
     width: 0%;
-    background: linear-gradient(90deg, var(--ac-marker-trail), var(--ac-marker));
-    transition:
-        width 0.14s linear,
-        height 0.12s ease;
-}
-
-/* Bar grows when you approach it, like YouTube */
-#audio-cursor-player .ac-track:hover .ac-rail,
-#audio-cursor-player .ac-track:hover .ac-fill,
-#audio-cursor-player.ac-scrubbing .ac-rail,
-#audio-cursor-player.ac-scrubbing .ac-fill {
-    height: 6px;
+    background: var(--ac-glow);
+    transition: width 0.14s linear;
 }
 
 #audio-cursor-player .ac-thumb {
     position: absolute;
     left: 0%;
-    width: 13px;
-    height: 13px;
-    border-radius: 50%;
-    background: var(--ac-marker);
-    border: 2px solid #ffffff;
-    transform: translateX(-50%) scale(0);
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
-    transition:
-        left 0.14s linear,
-        transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
+    width: 9px;
+    height: 16px;
+    border-radius: 2px;
+    background: linear-gradient(var(--ac-glow), var(--ac-glow)) center / 2px 10px no-repeat, var(--ac-glass-key);
+    box-shadow: 0 0 0 1px var(--ac-glass-key-edge), inset 0 1px 0 var(--ac-glass-key-light);
+    transform: translateX(-50%);
+    transition: left 0.14s linear;
     pointer-events: none;
 }
 
-#audio-cursor-player .ac-track:hover .ac-thumb {
-    transform: translateX(-50%) scale(1);
-}
-
-#audio-cursor-player.ac-scrubbing .ac-thumb {
-    transform: translateX(-50%) scale(1.15);
-    transition: transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-/* Follow the pointer instantly while dragging */
-#audio-cursor-player.ac-scrubbing .ac-fill {
-    transition: height 0.12s ease;
+/* Follow the pointer at once while it is dragged */
+#audio-cursor-player.ac-scrubbing :is(.ac-fill, .ac-thumb) {
+    transition: none;
 }
 
 /* ── Caret browsing mode ─────────────────────────────────────── */
@@ -468,7 +477,7 @@
    pages that disable it. Selection itself keeps the page's own look. */
 html.ac-caret-mode,
 html.ac-caret-mode * {
-    caret-color: #f7d84a !important;
+    caret-color: var(--ac-glow) !important;
     cursor: text !important;
     user-select: text !important;
     -webkit-user-select: text !important;
@@ -538,27 +547,17 @@ html.ac-caret-mode
     max-width: min(92vw, 520px);
     padding: 6px 13px;
 
-    background: rgba(20, 26, 41, 0.92);
-    backdrop-filter: blur(24px) saturate(1.6);
-    -webkit-backdrop-filter: blur(24px) saturate(1.6);
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    border-radius: 999px;
-    box-shadow:
-        0 16px 40px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    background: var(--ac-glass);
+    border: 0;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px var(--ac-glass-line), var(--ac-cast);
 
-    font-family: var(
-        --ac-font,
-        -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        Roboto,
-        sans-serif
-    );
+    font-family: var(--ac-font);
+    font-variant-ligatures: none;
     font-size: 11px;
     line-height: 1.3;
     letter-spacing: normal;
-    color: #c9cede;
+    color: var(--ac-glass-dim);
     text-align: left;
     white-space: nowrap;
 
@@ -579,26 +578,27 @@ html.ac-caret-mode
     transform: translate(-50%, 0);
 }
 
-/* Accent dot instead of a coloured label — one spot of colour is enough */
+/* A lamp that is on */
 #audio-cursor-kbhint .ac-kb-mark {
     flex: 0 0 auto;
-    width: 5px;
-    height: 5px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    background: var(--ac-marker);
+    background: var(--ac-glow);
+    box-shadow: 0 0 6px var(--ac-glow);
 }
 
 #audio-cursor-kbhint .ac-kb-title {
     flex: 0 0 auto;
     font-weight: 600;
-    color: #edeff4;
+    color: var(--ac-glass-text);
 }
 
 #audio-cursor-kbhint .ac-kb-sep {
     flex: 0 0 auto;
     width: 1px;
     height: 11px;
-    background: rgba(255, 255, 255, 0.12);
+    background: var(--ac-glass-line);
 }
 
 #audio-cursor-kbhint .ac-kb-keys {
@@ -613,16 +613,16 @@ html.ac-caret-mode
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: rgba(201, 206, 222, 0.55);
+    color: var(--ac-glass-dim);
 }
 
 #audio-cursor-kbhint b {
     font-size: 10px;
     font-weight: 600;
     line-height: 1.5;
-    color: #dfe3ee;
-    background: rgba(255, 255, 255, 0.07);
-    border-radius: 4px;
+    color: var(--ac-glass-text);
+    background: var(--ac-glass-key);
+    border-radius: 3px;
     padding: 1px 5px;
 }
 
@@ -650,13 +650,13 @@ html.ac-caret-mode
     align-items: center !important;
     gap: 10px !important;
 
-    background: var(--ac-surface, #161922) !important;
-    color: var(--ac-text, #edeff4) !important;
-    border: 1px solid var(--ac-border-strong, rgba(255, 255, 255, 0.14)) !important;
-    border-radius: var(--ac-radius, 12px) !important;
-    box-shadow: var(--ac-shadow, 0 16px 48px rgba(0, 0, 0, 0.5)) !important;
+    background: var(--ac-glass) !important;
+    color: var(--ac-glass-text) !important;
+    border: 0 !important;
+    border-radius: 6px !important;
+    box-shadow: inset 0 0 0 1px var(--ac-glass-line), var(--ac-cast) !important;
 
-    font: 500 13px/1.3 var(--ac-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif) !important;
+    font: 400 13px/1.4 var(--ac-font) !important;
     letter-spacing: 0 !important;
     text-align: left !important;
     white-space: nowrap !important;
@@ -701,15 +701,15 @@ html.ac-caret-mode
 }
 
 #audio-cursor-toast.ac-toast-success .ac-toast-icon {
-    color: #4ade80 !important;
+    color: var(--ac-led) !important;
 }
 
 #audio-cursor-toast.ac-toast-error .ac-toast-icon {
-    color: var(--ac-danger, #f0716f) !important;
+    color: var(--ac-led-bad) !important;
 }
 
 #audio-cursor-toast.ac-toast-info .ac-toast-icon {
-    color: var(--ac-marker, #f7d84a) !important;
+    color: var(--ac-glow) !important;
 }
 
 #audio-cursor-toast .ac-toast-close {
@@ -721,10 +721,10 @@ html.ac-caret-mode
     padding: 0 !important;
     margin: 0 0 0 2px !important;
     border: none !important;
-    border-radius: 6px !important;
+    border-radius: 3px !important;
     background: transparent !important;
-    color: var(--ac-text-muted, #9ba3b4) !important;
-    font: 600 12px/1 var(--ac-font, inherit) !important;
+    color: var(--ac-glass-dim) !important;
+    font: 600 12px/1 var(--ac-font) !important;
     cursor: pointer !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -732,8 +732,8 @@ html.ac-caret-mode
 }
 
 #audio-cursor-toast .ac-toast-close:hover {
-    background: var(--ac-surface-3, #262b3b) !important;
-    color: var(--ac-text, #edeff4) !important;
+    background: var(--ac-glass-key) !important;
+    color: var(--ac-glass-text) !important;
 }
 
 #audio-cursor-toast .ac-toast-close[hidden] {
@@ -745,8 +745,8 @@ html.ac-caret-mode
     width: 16px !important;
     height: 16px !important;
     box-sizing: border-box !important;
-    border: 2px solid oklch(0.86 0.14 var(--ac-hue) / 0.2) !important;
-    border-top-color: var(--ac-marker) !important;
+    border: 2px solid var(--ac-unlit) !important;
+    border-top-color: var(--ac-glow) !important;
     border-radius: 50% !important;
     animation: acSpin 0.7s linear infinite !important;
 }
