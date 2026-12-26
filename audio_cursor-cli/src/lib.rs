@@ -17,6 +17,7 @@ pub mod ipc;
 pub mod library;
 pub mod notify;
 pub mod select;
+pub mod sound;
 pub mod token;
 pub mod tui;
 pub mod voices;

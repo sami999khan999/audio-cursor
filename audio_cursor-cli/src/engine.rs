@@ -7,6 +7,7 @@
 use crate::chunk;
 use crate::config::Config;
 use crate::edge::{Cancelled, Event, Session, Voice};
+use crate::sound::{Resampler, Softener};
 use anyhow::{Context, Result};
 use rodio::{ChannelCount, DeviceSinkBuilder, MixerDeviceSink, SampleRate, Source};
 use std::collections::VecDeque;
@@ -93,24 +94,46 @@ struct Feed {
     queue: Shared,
     block: VecDeque<i16>,
     silence: usize,
+    softener: Softener,
+    resampler: Resampler,
+    rate: SampleRate,
+}
+
+impl Feed {
+    fn new(queue: Shared, rate: SampleRate) -> Self {
+        Self {
+            queue,
+            block: VecDeque::new(),
+            silence: 0,
+            softener: Softener::new(RATE),
+            resampler: Resampler::new(RATE, rate.get()),
+            rate,
+        }
+    }
 }
 
 impl Iterator for Feed {
     type Item = f32;
     fn next(&mut self) -> Option<f32> {
-        if self.block.is_empty() {
-            if self.silence > 0 {
-                self.silence -= 1;
-                return Some(0.0);
-            }
-            self.queue.lock().unwrap().take(&mut self.block);
-            if self.block.is_empty() {
-                self.silence = BLOCK;
-            }
-        }
-        let gain = f32::from_bits(GAIN.load(Ordering::Relaxed));
-        Some(self.block.pop_front().map_or(0.0, |s| s as f32 / 32768.0 * gain))
+        let Self { queue, block, silence, softener, resampler, .. } = self;
+        let sample = resampler.next(|| softener.soften(speech(queue, block, silence)));
+        Some(sample * f32::from_bits(GAIN.load(Ordering::Relaxed)))
     }
+}
+
+/// The next sample of speech, or of silence when none is ready.
+fn speech(queue: &Shared, block: &mut VecDeque<i16>, silence: &mut usize) -> f32 {
+    if block.is_empty() {
+        if *silence > 0 {
+            *silence -= 1;
+            return 0.0;
+        }
+        queue.lock().unwrap().take(block);
+        if block.is_empty() {
+            *silence = BLOCK;
+        }
+    }
+    block.pop_front().map_or(0.0, |s| s as f32 / 32768.0)
 }
 
 impl Source for Feed {
@@ -121,7 +144,7 @@ impl Source for Feed {
         ChannelCount::MIN
     }
     fn sample_rate(&self) -> SampleRate {
-        SampleRate::new(RATE).unwrap()
+        self.rate
     }
     fn total_duration(&self) -> Option<Duration> {
         None
@@ -144,7 +167,8 @@ impl Output {
                         .context("no sound device could be opened")
                         .map(|mut sink| {
                             sink.log_on_drop(false);
-                            sink.mixer().add(Feed { queue, block: VecDeque::new(), silence: 0 });
+                            let rate = sink.config().sample_rate();
+                            sink.mixer().add(Feed::new(queue, rate));
                             device = Some(sink);
                         }),
                 };
@@ -515,8 +539,8 @@ struct Mp3 {
     pcm: Vec<i16>,
 }
 
-/// 24 kHz, 48 kbit/s: every frame is this long.
-const FRAME: usize = 144;
+/// 24 kHz, 96 kbit/s: every frame is this long.
+const FRAME: usize = 288;
 
 impl Mp3 {
     fn new() -> Self {

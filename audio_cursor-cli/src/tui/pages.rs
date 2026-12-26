@@ -541,7 +541,7 @@ impl App {
                 .enumerate()
                 .map(|(i, file)| {
                     let name = fit(file.name.trim_end_matches(".mp3"), width.saturating_sub(32));
-                    let time = format!("{:>3}:{:02}", file.seconds() / 60, file.seconds() % 60);
+                    let time = format!("{:>3}:{:02}", file.seconds / 60, file.seconds % 60);
                     (Line::from(vec![" ♪ ".fg(look.second), name.fg(look.text), time.fg(look.soft), format!("  {}", date(file)).fg(look.dim)]), Some(i))
                 })
                 .collect()

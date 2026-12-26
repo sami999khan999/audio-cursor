@@ -22,10 +22,9 @@ async function files() {
   const saved = await attempt(call('saved')) ?? [];
   if (!saved.length) return empty('No MP3s yet', 'Press Save as MP3 in the player and the file is listed here.');
   const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-  // 48 kbit/s, as they all are
-  const length = (size) => `${Math.floor(size / 6000 / 60)}:${String(Math.floor(size / 6000) % 60).padStart(2, '0')}`;
-  return saved.map(({ name, size, at }) => `<div class="tape" style="--band: ${band(name)}"><button class="pick" data-file="${escape(name)}"><span class="wide cut-line" dir="auto">${escape(name.replace(/\.mp3$/i, ''))}</span>
-      <span class="meta">${at ? `${day.format(at)}, ` : ''}${length(size)}</span></button></div>`).join('');
+  const length = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  return saved.map(({ name, seconds, at }) => `<div class="tape" style="--band: ${band(name)}"><button class="pick" data-file="${escape(name)}"><span class="wide cut-line" dir="auto">${escape(name.replace(/\.mp3$/i, ''))}</span>
+      <span class="meta">${at ? `${day.format(at)}, ` : ''}${length(seconds)}</span></button></div>`).join('');
 }
 
 export async function showLibrary() {

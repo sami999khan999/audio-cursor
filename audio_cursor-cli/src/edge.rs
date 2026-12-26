@@ -31,7 +31,7 @@ pub struct Voice {
 }
 
 pub enum Event<'a> {
-    /// MP3 frames, 24 kHz mono, 48 kbit/s.
+    /// MP3 frames, 24 kHz mono, 96 kbit/s.
     Audio(&'a [u8]),
     /// A word starts this far into the text's audio.
     Word { at: Duration, text: String },
@@ -112,7 +112,7 @@ impl Session {
             }
             Err(e) => return Err(plain(anyhow!("could not reach the voice service: {e}"))),
         };
-        let config = r#"{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"true"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}"#;
+        let config = r#"{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"true"},"outputFormat":"audio-24khz-96kbitrate-mono-mp3"}}}}"#;
         socket
             .send(Message::text(format!(
                 "X-Timestamp:{}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n{config}",

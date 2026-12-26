@@ -4,6 +4,7 @@ use crate::config::Config;
 use crate::ipc::detach;
 use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::UNIX_EPOCH;
@@ -12,15 +13,19 @@ use std::time::UNIX_EPOCH;
 pub struct Saved {
     pub name: String,
     pub size: u64,
+    /// How long it plays
+    pub seconds: u64,
     /// Milliseconds since 1970
     pub at: Option<u64>,
 }
 
-impl Saved {
-    /// They are all 48 kbit/s.
-    pub fn seconds(&self) -> u64 {
-        self.size / 6000
-    }
+/// How long an MP3 of ours plays: 96 kbit/s, or 48 for those saved by older versions.
+fn play_time(path: &Path, size: u64) -> u64 {
+    let mut head = [0; 3];
+    let read = std::fs::File::open(path).and_then(|mut file| file.read_exact(&mut head));
+    // The third byte of a frame starts with its bit rate; 10 stands for 96.
+    let new = read.is_ok() && head[0] == 0xFF && head[2] >> 4 == 10;
+    size / if new { 12_000 } else { 6_000 }
 }
 
 /// The MP3s in the export folder, the newest first.
@@ -33,7 +38,8 @@ pub fn saved() -> Result<Vec<Saved>> {
             continue;
         }
         let at = about.modified().ok().and_then(|t| Some(t.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64));
-        files.push(Saved { name, size: about.len(), at });
+        let seconds = play_time(&entry.path(), about.len());
+        files.push(Saved { name, size: about.len(), seconds, at });
     }
     files.sort_by_key(|file| std::cmp::Reverse(file.at));
     files.truncate(200);
@@ -103,6 +109,16 @@ pub fn seconds(text: &str, speed: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn knows_how_long_an_mp3_plays() {
+        let file = std::env::temp_dir().join(format!("audio-cursor-{}.mp3", std::process::id()));
+        for (rate, seconds) in [(0xA4, 10), (0x64, 20)] {
+            std::fs::write(&file, [0xFF, 0xF3, rate, 0xC4]).unwrap();
+            assert_eq!(play_time(&file, 120_000), seconds);
+        }
+        std::fs::remove_file(file).unwrap();
+    }
 
     #[test]
     fn tells_a_path_from_a_text() {

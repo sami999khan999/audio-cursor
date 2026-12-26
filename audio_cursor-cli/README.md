@@ -8,7 +8,7 @@
 
 A small background program that reads whatever you have selected, in the browser, the terminal or anywhere else, in the same natural voices as the Audio Cursor extensions. Pick the voice and change the settings in its app window or in the terminal.
 
-![Rust](https://img.shields.io/badge/Rust-2024-1a1b26?style=for-the-badge&logo=rust&logoColor=e0af68&labelColor=292e42) ![Linux](https://img.shields.io/badge/Linux-Wayland%20%2B%20X11-1a1b26?style=for-the-badge&logo=linux&logoColor=c0caf5&labelColor=292e42) ![Windows](https://img.shields.io/badge/Windows-beta-1a1b26?style=for-the-badge&logo=gitforwindows&logoColor=6b8fe0&labelColor=292e42) ![npm](https://img.shields.io/badge/npm-0.5.1-6b8fe0?style=for-the-badge&logo=npm&logoColor=f7768e&labelColor=292e42)
+![Rust](https://img.shields.io/badge/Rust-2024-1a1b26?style=for-the-badge&logo=rust&logoColor=e0af68&labelColor=292e42) ![Linux](https://img.shields.io/badge/Linux-Wayland%20%2B%20X11-1a1b26?style=for-the-badge&logo=linux&logoColor=c0caf5&labelColor=292e42) ![Windows](https://img.shields.io/badge/Windows-beta-1a1b26?style=for-the-badge&logo=gitforwindows&logoColor=6b8fe0&labelColor=292e42) ![npm](https://img.shields.io/badge/npm-0.5.2-6b8fe0?style=for-the-badge&logo=npm&logoColor=f7768e&labelColor=292e42)
 
 [**Features**](#features) &nbsp;·&nbsp; [**Screenshots**](#screenshots) &nbsp;·&nbsp; [**Getting started**](#getting-started) &nbsp;·&nbsp; [**How it works**](#how-it-works) &nbsp;·&nbsp; [**Development**](#development)
 
@@ -171,6 +171,7 @@ src/
   lib.rs              what the command and the app share
   daemon.rs, ipc.rs   the background process, and how it is talked to
   engine.rs           playback, word by word
+  sound.rs            softening S sounds, and the sample rate of the speakers
   edge.rs, token.rs   the voice service
   chunk.rs            splitting text, Markdown and code as speech
   hyprland.rs         hotkeys on Hyprland

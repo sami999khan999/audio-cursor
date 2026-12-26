@@ -901,7 +901,7 @@ mod tests {
             export: Some((1, 4)),
             ..Status::default()
         };
-        app.saved = vec![Saved { name: "日本語.mp3".into(), size: 123_456, at: Some(1) }];
+        app.saved = vec![Saved { name: "日本語.mp3".into(), size: 123_456, seconds: 20, at: Some(1) }];
         for (tab, _) in TABS {
             app.tab = tab;
             draw(&mut app);
